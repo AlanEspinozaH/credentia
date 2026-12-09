@@ -1,0 +1,219 @@
+from math import hypot
+
+import pytest
+
+from game.beliefs import Belief, count_accepting
+from game.player import Box, Player
+from game.world import BOUNDS, DURATION, GATE, INTERACTION_RADIUS, SPAWN, Result, World
+
+
+@pytest.fixture
+def world():
+    return World(clock=lambda: 0.0)
+
+
+@pytest.fixture
+def timed_world():
+    class Clock:
+        now = 10.0
+
+        def __call__(self):
+            return self.now
+
+    clock = Clock()
+    return World(clock=clock), clock
+
+
+def open_gate_with_e(world):
+    npc = world.npcs[-1]
+    world.player.x, world.player.y = npc.position
+    world.interact()
+    world.interact()
+
+
+@pytest.mark.parametrize("accepting", range(6))
+def test_consensus_requires_three_distinct_acceptances(world, accepting):
+    for index, npc in enumerate(world.npcs):
+        npc.belief = Belief.ACCEPT if index < accepting else Belief.UNKNOWN
+    assert world.accepting == accepting
+    assert world.consensus is (accepting >= 3)
+
+
+def test_repeated_npc_does_not_count_twice(world):
+    a, b, *_ = world.npcs
+    assert count_accepting([a, b, a]) == 2
+
+
+def test_interaction_within_radius_cycles_only_the_nearest_npc(world):
+    a, *_, e = world.npcs
+    world.interact()
+    assert a.belief is Belief.ACCEPT
+
+    world.player.x, world.player.y = e.position
+    world.player.x -= INTERACTION_RADIUS + 1
+    world.interact()
+    assert e.belief is Belief.REJECT
+
+    world.player.x += 1
+    for expected in (Belief.UNKNOWN, Belief.ACCEPT, Belief.REJECT):
+        world.interact()
+        assert e.belief is expected
+    assert a.belief is Belief.ACCEPT
+
+
+def test_nearest_npc_wins_and_equal_distance_uses_identifier(world):
+    a, b, *_ = world.npcs
+    a.position = (100, 287)
+    b.position = (120, 287)
+    world.npcs = tuple(reversed(world.npcs))
+    world.player.x = 113
+    world.interact()
+    assert b.belief is Belief.REJECT
+    assert a.belief is Belief.ACCEPT
+
+    world.player.x = 110
+    world.interact()
+    assert a.belief is Belief.REJECT
+    assert b.belief is Belief.REJECT
+
+
+def test_diagonal_movement_is_normalized():
+    player = Player(250, 250)
+    player.move((1, 1), 0.2, BOUNDS, ())
+    assert player.x - 250 == pytest.approx(player.y - 250)
+    assert hypot(player.x - 250, player.y - 250) == pytest.approx(player.speed * 0.2)
+
+
+def test_free_movement_depends_on_elapsed_time_instead_of_frame_count():
+    player = Player(150, 230)
+    one_frame = Player(150, 230)
+    for _ in range(20):
+        player.move((1, 1), 0.01, BOUNDS, ())
+    one_frame.move((1, 1), 0.2, BOUNDS, ())
+    assert (player.x, player.y) == pytest.approx((one_frame.x, one_frame.y))
+
+
+def test_bounds_limit_both_axes():
+    player = Player(250, 250)
+    player.move((-1, -1), 10, BOUNDS, ())
+    assert (player.box.left, player.box.top) == (BOUNDS.left, BOUNDS.top)
+    player.move((1, 1), 10, BOUNDS, ())
+    assert (player.box.right, player.box.bottom) == (BOUNDS.right, BOUNDS.bottom)
+
+
+def test_obstacles_block_large_steps_from_either_side_on_both_axes():
+    obstacle = Box(340, 200, 360, 230)
+    left = Player(250, 215)
+    right = Player(450, 215)
+    above = Player(350, 160)
+    below = Player(350, 310)
+    moves = ((left, (1, 0)), (right, (-1, 0)), (above, (0, 1)), (below, (0, -1)))
+    for player, direction in moves:
+        player.move(direction, 1, BOUNDS, (obstacle,))
+    assert left.box.right == obstacle.left
+    assert right.box.left == obstacle.right
+    assert above.box.bottom == obstacle.top
+    assert below.box.top == obstacle.bottom
+
+
+def test_gate_blocks_without_consensus_and_opens_for_three_acceptances(world):
+    world.update((1, 0), 4.0)
+    assert world.gate_solid
+    assert world.player.box.right == GATE.left
+    assert not world.crossed_gate
+    assert world.result is Result.PLAYING
+
+    open_gate_with_e(world)
+    assert world.consensus
+    assert not world.gate_solid
+    world.interact()
+    assert not world.consensus
+    assert world.gate_solid
+
+
+def test_losing_consensus_inside_gate_defers_closure_until_player_leaves(world):
+    open_gate_with_e(world)
+    world.update((1, 0), (GATE.center[0] - world.player.x) / world.player.speed)
+    assert world.player.box.overlaps(GATE)
+    world.interact()
+    assert not world.consensus
+    assert not world.gate_solid
+    world.update((0, 0), 0.1)
+    assert not world.gate_solid
+
+    world.update((1, 0), 0.15)
+    assert world.player.box.left >= GATE.right
+    assert world.gate_solid
+    world.update((-1, 0), 0.2)
+    assert world.player.box.left == GATE.right
+
+
+def test_victory_requires_crossing_and_reaching_exit(timed_world):
+    world, clock = timed_world
+    open_gate_with_e(world)
+    world.update((1, 0), 0.5)
+    assert world.crossed_gate
+    assert world.result is Result.PLAYING
+
+    clock.now += 5
+    world.update((1, 0), 1.5)
+    assert world.result is Result.WON
+    last_box = world.player.box
+    clock.now += DURATION
+    world.update((-1, 0), 1)
+    assert world.player.box == last_box
+    assert world.result is Result.WON
+    assert world.time_left == DURATION - 5
+
+
+def test_timer_expires_without_movement_and_freezes_interactions(timed_world):
+    world, clock = timed_world
+    a = world.npcs[0]
+    world.player.x, world.player.y = a.position
+    clock.now += DURATION - 0.25
+    world.update((0, 0), 0)
+    assert world.result is Result.PLAYING
+    assert world.time_left == 0.25
+
+    clock.now += 0.25
+    world.update((1, 0), 1)
+    world.interact()
+    assert world.result is Result.LOST
+    assert world.time_left == 0
+    assert (world.player.x, world.player.y) == a.position
+    assert a.belief is Belief.ACCEPT
+
+
+def test_timeout_takes_priority_when_the_frame_would_reach_exit(timed_world):
+    world, clock = timed_world
+    open_gate_with_e(world)
+    world.update((1, 0), 1.5)
+    assert world.crossed_gate
+    assert world.result is Result.PLAYING
+
+    clock.now += DURATION
+    world.update((1, 0), 0.5)
+    assert world.result is Result.LOST
+
+
+def test_reset_restores_the_initial_state_and_restarts_the_clock(timed_world):
+    world, clock = timed_world
+    open_gate_with_e(world)
+    world.update((1, 0), 0.5)
+    clock.now += DURATION
+    world.update((0, 0), 0)
+    assert world.result is Result.LOST
+
+    world.reset()
+    assert (world.player.x, world.player.y) == SPAWN
+    assert [npc.identifier for npc in world.npcs] == list("ABCDE")
+    assert [npc.belief for npc in world.npcs] == [
+        Belief.ACCEPT, Belief.ACCEPT, Belief.UNKNOWN, Belief.UNKNOWN, Belief.REJECT
+    ]
+    assert world.accepting == 2
+    assert world.gate_solid
+    assert not world.crossed_gate
+    assert world.result is Result.PLAYING
+    assert world.time_left == DURATION
+    clock.now += 1
+    assert world.time_left == DURATION - 1
