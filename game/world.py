@@ -65,6 +65,7 @@ class World:
         self.notice = ""
         self.gate_solid = True
         self.bridge_solid = True
+        self._pass_entry_side: int | None = None
         self.result = Result.PLAYING
         self.started_at = self.clock()
         self.finished_at: float | None = None
@@ -152,7 +153,8 @@ class World:
         self._sync_transformations()
 
     def update(self, direction: tuple[float, float], dt: float) -> None:
-        if not self._still_playing(self.clock()):
+        now = self.clock()
+        if not self._still_playing(now):
             return
 
         self._sync_transformations()
@@ -162,7 +164,10 @@ class World:
         if self.bridge_solid:
             obstacles += (BRIDGE,)
         if self.dialogue_npc is None:
+            before = self.player.box
             self.player.move(direction, dt, BOUNDS, obstacles)
+            if self.persuasion.watching_pass and self.consensus(Proposition.P1):
+                self._observe_pass_crossing(before, now)
         self._sync_transformations()
 
         if self.player.box.overlaps(EXIT) and all(self.consensus(proposition) for proposition in Proposition):
@@ -182,5 +187,28 @@ class World:
         return True
 
     def _sync_transformations(self) -> None:
-        self.gate_solid = not self.consensus(Proposition.P1) and not self.player.box.overlaps(GATE)
+        pass_consensus = self.consensus(Proposition.P1)
+        if not pass_consensus:
+            self._pass_entry_side = None
+        self.gate_solid = not pass_consensus and not self.player.box.overlaps(GATE)
         self.bridge_solid = not self.consensus(Proposition.P2) and not self.player.box.overlaps(BRIDGE)
+
+    def _observe_pass_crossing(self, before: Box, now: float) -> None:
+        before_side = self._pass_side(before)
+        if before_side is not None:
+            self._pass_entry_side = before_side
+        after_side = self._pass_side(self.player.box)
+        # El muro une ambos límites. Cambiar de lado con el cuerpo completo
+        # exige atravesar su abertura, incluso con un solo paso de simulación.
+        if self._pass_entry_side is not None and after_side is not None and after_side != self._pass_entry_side:
+            self.persuasion.witnessed_pass_at = now
+            self.persuasion.watching_pass = False
+            self._pass_entry_side = None
+
+    @staticmethod
+    def _pass_side(box: Box) -> int | None:
+        if box.right <= GATE.left:
+            return -1
+        if box.left >= GATE.right:
+            return 1
+        return None

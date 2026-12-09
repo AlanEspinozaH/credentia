@@ -21,6 +21,7 @@ class Action(Enum):
     SHOW_PLAN = "Mostrar el plano actualizado"
     SHOW_LOAD_TEST = "Reproducir la prueba de carga"
     WITHDRAW = "Pedir que retire su respaldo"
+    WATCH_PASS = "Pedir que observe el paso"
 
 
 class PassBasis(Enum):
@@ -33,7 +34,7 @@ PROFILES = {
     "B": ("Empírico", Action.SHOW_EVIDENCE, "Busca una pieza en la zona de exploración, al noroeste."),
     "C": ("Social", Action.ASK_SUPPORT, "Escucharé la propuesta si A y D la respaldan. Pídemelo cuando estén de acuerdo."),
     "D": ("Pragmático", Action.SHOW_DEMONSTRATION, "Activa el mecanismo al sur y vuelve a mostrarme qué revela."),
-    "E": ("Observador", None, "Muéstrale a B el fragmento desde mi lado. Podré contar lo que vea."),
+    "E": ("Observador", None, "Pídeme que mire el paso cuando vayas a cruzar o muéstrale a B el fragmento desde mi lado."),
 }
 
 P2_PROFILES = {
@@ -51,6 +52,8 @@ class Persuasion:
     mechanism_active: bool = False
     witnessed_at: float | None = None
     witnessed_load_at: float | None = None
+    watching_pass: bool = False
+    witnessed_pass_at: float | None = None
     has_plan: bool = False
     inspected_bridge: bool = False
     load_test_done: bool = False
@@ -64,6 +67,8 @@ class Persuasion:
             actions += (Action.REPORT_PASS_INSPECTION,)
         if npc.beliefs[proposition] is Belief.ACCEPT:
             actions += (Action.WITHDRAW,)
+        if npc.identifier == "E" and proposition is Proposition.P1:
+            actions += (Action.WATCH_PASS,)
         return actions
 
     def respond(
@@ -84,9 +89,17 @@ class Persuasion:
         if proposition is Proposition.P2:
             return self._respond_p2(action, npc, npcs, position, now)
 
+        if action is Action.WATCH_PASS:
+            if self.witnessed_pass_at is not None:
+                return "Ya te vi cruzar. Podemos conversar sobre lo que observé."
+            self.watching_pass = True
+            return "Miraré la abertura del muro. Atraviesa el paso por completo y vuelve a conversar conmigo."
         if action is Action.TALK:
-            if npc.identifier == "E" and self.witnessed_at is not None:
-                return self._accept(npc, proposition, "Vi cómo le mostraste el fragmento a B. Por lo que observé, respaldo la propuesta.")
+            if npc.identifier == "E":
+                if self.witnessed_pass_at is not None:
+                    return self._accept(npc, proposition, "Te vi atravesar el muro por el paso abierto. Ahora respaldo que hay un paso transitable.")
+                if self.witnessed_at is not None:
+                    return self._accept(npc, proposition, "Vi cómo le mostraste el fragmento a B. Por lo que observé, respaldo la propuesta.")
             if npc.beliefs[proposition] is Belief.ACCEPT:
                 return "Sigo respaldando la propuesta."
             return PROFILES[npc.identifier][2]

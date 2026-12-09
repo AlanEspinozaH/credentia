@@ -79,6 +79,8 @@ class View:
         self.label("SALIDA", EXIT.center, self.small, OPEN_COLOR, center=True)
         self.draw_gate(world.gate_solid)
         self.draw_bridge(world.bridge_solid)
+        if world.persuasion.watching_pass:
+            self.label("E mira el paso (P1)", (GATE.center[0], GATE.top - 14), self.small, CLUE_COLOR, center=True)
         self.label("RECINTO INICIAL", (32, 106), self.small, MUTED)
         self.label("ZONA INTERMEDIA", (510, 106), self.small, MUTED)
         self.label("ZONA FINAL", (802, 106), self.small, MUTED)
@@ -119,15 +121,14 @@ class View:
         if world.notice:
             self.label(world.notice, (20, 520), self.small, CLUE_COLOR)
         if observed:
-            message = "E presenció la demostración" if observed is Proposition.P2 else "E presenció la presentación"
-            self.label(message, (940, 520), self.small, OPEN_COLOR, right=True)
+            self.label(observed, (940, 520), self.small, OPEN_COLOR, right=True)
         if world.dialogue_npc is not None:
             self.draw_dialogue(world)
         if world.result is not Result.PLAYING:
             self.draw_result(world.result)
 
     def draw_hud(self, world: World) -> None:
-        self.label("CREDENTIA / E03", (20, 14), self.medium)
+        self.label("CREDENTIA / E04", (20, 14), self.medium)
         if not world.consensus(Proposition.P1):
             objective = "Consigue tres apoyos para abrir el paso."
         elif not world.persuasion.inspected_bridge:
@@ -197,12 +198,13 @@ class View:
         if isinstance(nearby, Landmark):
             pygame.draw.circle(self.screen, TEXT, nearby.position, 23, width=2)
 
-    def draw_observation(self, world: World) -> Proposition | None:
+    def draw_observation(self, world: World) -> str | None:
         observations = (
-            (Proposition.P1, world.persuasion.witnessed_at),
-            (Proposition.P2, world.persuasion.witnessed_load_at),
+            ("E presenció la presentación", world.persuasion.witnessed_at),
+            ("E presenció la demostración", world.persuasion.witnessed_load_at),
+            ("E te vio cruzar el paso", world.persuasion.witnessed_pass_at),
         )
-        topic, witnessed_at = max(observations, key=lambda observation: (
+        message, witnessed_at = max(observations, key=lambda observation: (
             float("-inf") if observation[1] is None else observation[1]
         ))
         now = world.finished_at if world.finished_at is not None else world.clock()
@@ -220,7 +222,7 @@ class View:
             pygame.draw.circle(self.effects, (*OPEN_COLOR, round(255 * remaining)), observer.position, radius, width=3)
         bounds = screen_rect(BOUNDS)
         self.screen.blit(self.effects, bounds.topleft, area=bounds)
-        return topic if remaining > 0 else None
+        return message if remaining > 0 else None
 
     def draw_dialogue(self, world: World) -> None:
         npc = world.dialogue_npc
@@ -309,7 +311,7 @@ def run() -> None:
     pygame.init()
     try:
         screen = pygame.display.set_mode(WINDOW_SIZE)
-        pygame.display.set_caption("Credentia — E03")
+        pygame.display.set_caption("Credentia — E04")
         pygame.key.set_repeat()
         frame_clock = pygame.time.Clock()
         view = View(screen)

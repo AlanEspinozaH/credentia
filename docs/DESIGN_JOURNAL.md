@@ -19,3 +19,13 @@ Como decisiones provisionales, D quedó al alcance desde ambas bocas del paso pa
 La pasarela se dibuja con dos plataformas que se extienden hacia el centro. El ancho de cada mitad interpola entre el saliente inicial y medio tramo con el mismo `smoothstep` de la barrera. El relleno se compone por alfa. Las líneas laterales y el símbolo central siguen la transitabilidad efectiva desde el primer fotograma.
 
 Las simulaciones prueban recorridos concretos. Sigue abierta la hipótesis de que la revisión plantea una decisión interesante para quien descubre las reglas durante una partida.
+
+### Usabilidad observada en E03
+
+El jugador no identificó inicialmente qué obstáculo correspondía a P1. La instrucción de **Tab** para cambiar de proposición tampoco fue suficientemente clara. Para una futura iteración conviene usar «Paso» y «Pasarela» junto a los controles y señalar ambos obstáculos en el mapa.
+
+## E04 · El cruce como nueva razón para creer
+
+La hipótesis es que una transformación ya materializada puede dar a un testigo una razón para sostenerla. E mira la abertura cuando el jugador se lo pide y conserva un solo recuerdo del primer cruce válido. La conversación posterior permite añadir su apoyo antes o después de que B revise P1. Los cinco NPCs conservan sus posiciones y el radio de 125 píxeles sigue rigiendo las observaciones del fragmento y la demostración de carga.
+
+El aviso junto a la abertura indica que E está mirando. Tras el cruce se reutiliza el pulso de 2,5 segundos con radio interpolado y opacidad decreciente por composición alfa, junto con el mensaje de confirmación. Queda por observar si alguien descubre y usa esa invitación durante una partida.

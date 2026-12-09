@@ -1,4 +1,4 @@
-# Credentia · E03
+# Credentia · E04
 
 Prototipo académico de Computación Gráfica de la UNI, inspirado en «Tres personas hacen un tigre». Consigue tres apoyos para **P1**, que abre el paso hacia la zona intermedia. Investiga allí la pasarela y consigue otros tres apoyos para **P2**, que la estabiliza. Llega físicamente a la salida con ambos consensos vigentes antes de que transcurran 270 segundos. El reloj sigue corriendo durante las conversaciones.
 
@@ -23,6 +23,17 @@ py -3.13 -m venv .venv
 | Esc | Cerrar el panel. Con el panel cerrado, salir del prototipo |
 
 ## Rutas comprobadas
+
+### E04 · El cruce refuerza el paso
+
+Abre cada diálogo con **E** y ciérralo con **E** o **Esc** antes de moverte. El panel abre en P1. Para una acción de P2, pulsa **Tab** al abrirlo.
+
+1. En P1, elige con A **2 «Comparar las guías del muro»**. Recoge el fragmento al noroeste con **E** y elige con B **2 «Mostrar el fragmento»** desde su lado oeste. Así E no presencia la presentación. Activa el mecanismo al sur con **E** y elige con D **2 «Señalar el mecanismo activado»**. A, B y D abren el paso.
+2. Con E, elige en P1 **2 «Pedir que observe el paso»**. Cruza completamente hacia la zona intermedia por la abertura del muro. El aviso «E te vio cruzar el paso» aparece con F3 apagado. Recoge el plano, inspecciona los soportes y aplica la carga de prueba, pulsando **E** en cada objeto. Regresa al recinto inicial.
+3. Para conservar P1, elige con E **1 «Conversar»** en P1 y luego con B **Tab → 2 «Mostrar el plano actualizado»**. B retira su apoyo a P1 y A, D y E lo mantienen. Para probar la recuperación, invierte esas dos visitas. La revisión de B cierra el paso y la conversación posterior con E lo reabre.
+4. Completa P2 con A **Tab → 2 «Explicar la geometría de los soportes»** y D **Tab → 2 «Reproducir la prueba de carga»**. Cruza el paso y la pasarela hasta la salida.
+
+### Rutas conservadas de E03
 
 Ambas rutas empiezan en **P1**. Compara las guías con A, recoge el fragmento al noroeste, muéstraselo a B desde su lado este dentro del radio de E y luego conversa con E. Cruza el paso, recoge el plano, inspecciona los soportes y aplica la carga de prueba. Regresa al recinto inicial.
 
