@@ -11,9 +11,6 @@ class Belief(Enum):
     UNKNOWN = 1
     ACCEPT = 2
 
-    def next(self) -> "Belief":
-        return Belief((self.value + 1) % len(Belief))
-
 
 @dataclass
 class NPC:
