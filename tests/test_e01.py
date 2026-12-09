@@ -2,7 +2,7 @@ from math import hypot
 
 import pytest
 
-from game.beliefs import Belief, count_accepting
+from game.beliefs import Belief, Proposition, count_accepting
 from game.persuasion import Action
 from game.player import Box, Player
 from game.world import BOUNDS, DURATION, GATE, INTERACTION_RADIUS, SPAWN, Result, World
@@ -27,7 +27,7 @@ def timed_world():
 
 def open_gate_for_physics(world):
     for npc in world.npcs[:4]:
-        npc.belief = Belief.ACCEPT if npc.identifier != "C" else Belief.UNKNOWN
+        npc.beliefs[Proposition.P1] = Belief.ACCEPT if npc.identifier != "C" else Belief.UNKNOWN
     world.player.x = GATE.left - world.player.half_size
     world.player.y = GATE.center[1]
     world.update((0, 0), 0)
@@ -43,15 +43,15 @@ def withdraw_at_gate(world):
 @pytest.mark.parametrize("accepting", range(6))
 def test_consensus_requires_three_distinct_acceptances(world, accepting):
     for index, npc in enumerate(world.npcs):
-        npc.belief = Belief.ACCEPT if index < accepting else Belief.UNKNOWN
-    assert world.accepting == accepting
-    assert world.consensus is (accepting >= 3)
+        npc.beliefs[Proposition.P1] = Belief.ACCEPT if index < accepting else Belief.UNKNOWN
+    assert world.accepting(Proposition.P1) == accepting
+    assert world.consensus(Proposition.P1) is (accepting >= 3)
 
 
 def test_repeated_npc_does_not_count_twice(world):
     a, b, *_ = world.npcs
-    a.belief = b.belief = Belief.ACCEPT
-    assert count_accepting([a, b, a]) == 2
+    a.beliefs[Proposition.P1] = b.beliefs[Proposition.P1] = Belief.ACCEPT
+    assert count_accepting([a, b, a], Proposition.P1) == 2
 
 
 def test_interaction_opens_dialogue_only_within_the_npc_radius(world):
@@ -67,7 +67,7 @@ def test_interaction_opens_dialogue_only_within_the_npc_radius(world):
     world.player.x -= 1
     world.interact()
     assert world.dialogue_npc is a
-    assert a.belief is Belief.UNKNOWN
+    assert a.beliefs[Proposition.P1] is Belief.UNKNOWN
 
 
 def test_nearest_npc_wins_and_equal_distance_uses_identifier(world):
@@ -128,14 +128,13 @@ def test_gate_blocks_without_consensus_and_opens_for_three_acceptances(world):
     world.update((1, 0), 4.0)
     assert world.gate_solid
     assert world.player.box.right == GATE.left
-    assert not world.crossed_gate
     assert world.result is Result.PLAYING
 
     open_gate_for_physics(world)
-    assert world.consensus
+    assert world.consensus(Proposition.P1)
     assert not world.gate_solid
     withdraw_at_gate(world)
-    assert not world.consensus
+    assert not world.consensus(Proposition.P1)
     assert world.gate_solid
 
 
@@ -144,7 +143,7 @@ def test_losing_consensus_inside_gate_defers_closure_until_player_leaves(world):
     world.update((1, 0), (GATE.center[0] - world.player.x) / world.player.speed)
     assert world.player.box.overlaps(GATE)
     withdraw_at_gate(world)
-    assert not world.consensus
+    assert not world.consensus(Proposition.P1)
     assert not world.gate_solid
     world.update((0, 0), 0.1)
     assert not world.gate_solid
@@ -159,8 +158,10 @@ def test_losing_consensus_inside_gate_defers_closure_until_player_leaves(world):
 def test_victory_requires_crossing_and_reaching_exit(timed_world):
     world, clock = timed_world
     open_gate_for_physics(world)
+    for person in world.npcs[:3]:
+        person.beliefs[Proposition.P2] = Belief.ACCEPT
     world.update((1, 0), 0.5)
-    assert world.crossed_gate
+    assert world.player.box.left >= GATE.right
     assert world.result is Result.PLAYING
 
     clock.now += 5
@@ -190,15 +191,17 @@ def test_timer_expires_without_movement_and_freezes_interactions(timed_world):
     assert world.result is Result.LOST
     assert world.time_left == 0
     assert (world.player.x, world.player.y) == a.position
-    assert a.belief is Belief.UNKNOWN
+    assert a.beliefs[Proposition.P1] is Belief.UNKNOWN
     assert world.dialogue_npc is None
 
 
 def test_timeout_takes_priority_when_the_frame_would_reach_exit(timed_world):
     world, clock = timed_world
     open_gate_for_physics(world)
+    for person in world.npcs[:3]:
+        person.beliefs[Proposition.P2] = Belief.ACCEPT
     world.update((1, 0), 1.5)
-    assert world.crossed_gate
+    assert world.player.box.left >= GATE.right
     assert world.result is Result.PLAYING
 
     clock.now += DURATION
@@ -217,12 +220,12 @@ def test_reset_restores_the_initial_state_and_restarts_the_clock(timed_world):
     world.reset()
     assert (world.player.x, world.player.y) == SPAWN
     assert [npc.identifier for npc in world.npcs] == list("ABCDE")
-    assert [npc.belief for npc in world.npcs] == [
+    assert [npc.beliefs[Proposition.P1] for npc in world.npcs] == [
         Belief.UNKNOWN, Belief.REJECT, Belief.UNKNOWN, Belief.UNKNOWN, Belief.UNKNOWN
     ]
-    assert world.accepting == 0
+    assert world.accepting(Proposition.P1) == 0
     assert world.gate_solid
-    assert not world.crossed_gate
+    assert world.bridge_solid
     assert world.result is Result.PLAYING
     assert world.time_left == DURATION
     clock.now += 1

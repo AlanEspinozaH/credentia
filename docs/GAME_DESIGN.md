@@ -1,14 +1,17 @@
-# Reglas provisionales de E01
+# Reglas provisionales de E03
 
-El jugador empieza a la izquierda de un muro que divide el escenario. La barrera en el centro controla el único paso a la salida, a la derecha. La partida dura hasta 180 segundos desde el inicio o el último reinicio.
+El jugador empieza en el recinto inicial con los cinco NPCs, el fragmento original y el mecanismo de E02. El paso lleva a la zona intermedia, donde están el plano actualizado, los soportes que se pueden inspeccionar y la prueba de carga. La pasarela comunica esta zona con la salida.
 
-| NPC | Creencia inicial |
-| --- | --- |
-| A y B | Acepta (`ACCEPT`) |
-| C y D | Duda (`UNKNOWN`) |
-| E | Rechaza (`REJECT`) |
+| Proposición | Creencias iniciales | Consecuencia con tres apoyos distintos |
+| --- | --- | --- |
+| P1 · «Existe un paso transitable» | B rechaza, los demás dudan | Se abre el paso |
+| P2 · «La pasarela es estable» | Todos dudan | La pasarela se vuelve transitable |
 
-- La proposición es «Existe un paso transitable». A 68 píxeles o menos del centro del NPC más próximo, una pulsación de **E** cambia su estado en el ciclo rechaza → duda → acepta → rechaza. En un empate se elige el primer identificador en orden alfabético. Los NPCs permanecen en su lugar y el jugador puede pasar por sus posiciones.
-- Tres identificadores distintos en `ACCEPT` bastan para abrir la barrera. Si quedan menos de tres mientras el jugador ocupa el paso, la barrera sigue siendo transitable hasta que su cuerpo sale por completo. Si recupera el consenso antes de salir, el paso sigue abierto.
-- El cruce se registra cuando el jugador queda completamente a la derecha del paso. Al tocar la zona de salida después de cruzar, gana si el reloj todavía marca tiempo disponible. Si la llegada coincide con los 180 segundos, prevalece la derrota.
-- Al terminar, la partida y su temporizador quedan congelados. **R** reinicia las posiciones, las creencias, la barrera, el cruce, el resultado y el temporizador. **Esc** cierra la ventana en cualquier momento.
+- Cada NPC mantiene una creencia por proposición. **E** abre el panel y **Tab** cambia el tema. El movimiento se detiene durante el diálogo y el reloj sigue corriendo. La zona de salida exige ambos consensos vigentes y tiempo disponible. Al llegar a 270 segundos prevalece la derrota.
+- Si un apoyo se retira, se recalcula el consenso de inmediato. El paso o la pasarela siguen transitables mientras el jugador ocupa la transformación pendiente de cierre. La interfaz señala por separado el consenso, el estado físico y la transición visual.
+- En P1 se conservan las reglas de E02. A escucha el argumento de las guías, B examina el fragmento, C requiere a A y D, D responde al mecanismo y E puede conversar sobre la presentación que presenció.
+- En P2 A analiza los soportes inspeccionados, B examina el plano y D pide reproducir la prueba de carga. La inspección habilita la prueba. C requiere que A y D acepten específicamente P2, y E puede dar su apoyo tras observar la demostración con D y conversar sobre ella.
+- El plano documenta una procedencia alternativa para el fragmento. Si B respaldaba P1 solo por esa pieza, vuelve a dudar al examinar el plano. Las marcas de tránsito observadas en la inspección aportan una segunda justificación y permiten sostener o recuperar su respaldo. Revisar el plano desde el recinto inicial deja accesibles a los demás NPCs, el mecanismo y la información que el jugador ya registró.
+- Los documentos se reutilizan. E guarda por separado la última presentación del fragmento y la última demostración de carga que vio dentro de su radio de 125 píxeles. **R** reinicia la partida, incluidas las dos creencias de cada NPC, las justificaciones, los recuerdos, el inventario y el reloj.
+
+[Secuencias ganadoras comprobadas](../README.md#rutas-comprobadas)

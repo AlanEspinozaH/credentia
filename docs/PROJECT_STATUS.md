@@ -1,36 +1,33 @@
 # Estado del proyecto
 
-E02 conserva el recinto cenital de 960 × 540, cinco NPCs, la barrera reversible y una partida de 180 segundos. El experimento añade conversación, exploración, demostración y memoria social. Los cinco NPCs empiezan sin aceptar la proposición. B parte del rechazo y los demás de la duda.
+E03 tiene tres zonas, dos proposiciones y cinco NPCs en un recinto cenital de 960 × 540. P1 abre el paso a la zona intermedia y P2 estabiliza la pasarela a la zona final. Ambos consensos deben seguir vigentes al llegar a la salida. El reloj global dura 270 segundos y continúa durante el diálogo y al cambiar de zona.
 
 | Parte | Responsabilidad |
 | --- | --- |
 | `main.py` | Punto de entrada |
-| `game/beliefs.py` | Estados y recuento por identificador |
+| `game/beliefs.py` | Creencias independientes y recuento de identificadores por proposición |
 | `game/player.py` | Posición, cajas de colisión y movimiento por eje |
-| `game/persuasion.py` | Perfiles, respuestas y memoria de observación sin Pygame |
-| `game/world.py` | Selección por proximidad, sesión de diálogo, consenso, barrera y reloj |
-| `game/prototype.py` | Entrada de Pygame, bucle limitado a 60 FPS y presentación |
+| `game/persuasion.py` | Persuasión, justificación de B y dos recuerdos de E sin Pygame |
+| `game/world.py` | Zonas, proximidad, tema de diálogo, estados físicos y reloj |
+| `game/prototype.py` | Entrada de Pygame, presentación e interpolaciones independientes |
 | `tests/test_e01.py` | Regresiones de consenso, movimiento, colisiones y resultado |
-| `tests/test_e02.py` | Persuasión, memoria, recorridos ganadores y reinicio |
+| `tests/test_e02.py` | Persuasión, memoria, recorridos de P1 y reinicio |
+| `tests/test_e03.py` | Ambos consensos, revisión de B y simulaciones completas |
 
-## Controles y reglas de E02
+## Controles y rutas
 
-WASD o flechas mueven al jugador. **E** abre o cierra el panel del NPC cercano, recoge el fragmento o activa el mecanismo. **1–3** eligen una acción. **Esc** cierra el panel y, fuera de él, cierra la ventana. **F3** muestra u oculta el radio de E. **R** reinicia la partida. Durante el diálogo se detiene el movimiento y sigue corriendo el reloj monotónico.
+WASD o flechas mueven al jugador. **E** interactúa, **Tab** cambia el tema dentro del panel y **1–4** eligen una acción. **Esc** cierra el panel o la ventana, **F3** muestra el radio de E y **R** reinicia.
 
-- **A + B + E.** Comparar las guías con A, recoger el fragmento al noroeste, mostrárselo a B desde su lado este y conversar con E. En el lado oeste de B el jugador puede mostrar la misma pieza fuera del radio de E.
-- **A + D + C.** Comparar las guías con A, activar el mecanismo al sur, mostrarle la señal a D y pedir a C el respaldo de A y D explícitamente.
-- El mecanismo revela una señal hacia el paso. Tres apoyos distintos abren la barrera. Retirar un respaldo puede cerrarla, con cierre diferido si el jugador ocupa el paso. Cada convencimiento permanece hasta que se pide retirar ese respaldo.
-
-E compara la distancia euclidiana entre su posición y el lugar desde donde se muestra el fragmento a B. Dentro de 125 píxeles guarda un único registro de la última presentación válida que presenció. La interfaz interpola el tamaño y la opacidad del pulso durante 2,5 segundos y compone el efecto por alfa. La barrera conserva la transición `smoothstep` de E01. Los elementos nuevos se dibujan con primitivas de Pygame.
+Las dos simulaciones empiezan con A, B y E en P1, y exploran el plano, los soportes y la prueba de carga. La primera muestra el plano, pierde P1 y lo recupera con D. La segunda describe primero las marcas del umbral a B en P1, de modo que el examen del plano conserva su apoyo. Las secuencias completas están en el [README](../README.md#rutas-comprobadas).
 
 ## Verificación
 
-- Pytest ejecutó 29 casos con `python -m pytest -q tests`. Las pruebas recorren ambas rutas hasta la salida e incluyen posiciones alcanzables dentro y fuera del radio de E. `compileall` terminó correctamente.
-- Se adaptaron las pruebas de E01 que dependían del cambio cíclico. Las de proximidad ahora verifican a quién pertenece el panel y las de física preparan un consenso controlado. La suite de E02 comprueba el consenso y su pérdida mediante acciones de persuasión.
-- La comprobación de Pygame abrió la ventana nativa de Windows y ejecutó movimiento WASD simulado, presentación desde ambos lados de B, diálogo con E, F3, reinicio y cierre.
+- **Reglas y regresiones.** Pasaron las 29 pruebas de E02 antes de los cambios, 36 al verificar la fase A y 45 al finalizar. `compileall` terminó correctamente. Las pruebas de E01 y E02 indican ahora la proposición explícitamente. La victoria de E01 necesita ambos consensos y los recorridos de E02 comprueban la llegada a la nueva zona intermedia.
+- **Simulaciones de partidas.** Las dos estrategias cruzaron el paso y la pasarela y llegaron físicamente a la salida antes del límite simulado. Se comprobó que el mecanismo sigue accesible tras la revisión de B y que D puede recuperar su apoyo desde la boca intermedia si retiró su respaldo mientras el jugador ocupaba el paso.
+- **Comprobación gráfica.** La ventana nativa de Windows presentó 29 fotogramas a 960 × 540. Se verificaron el panel, el cambio de tema, una acción numérica, F3, ambas interpolaciones, el reinicio y el cierre.
 
 ## Limitaciones y próximo paso
 
-La observación se basa exclusivamente en distancia. El fragmento, el mecanismo y los diálogos son provisionales. Con fotogramas muy largos, la resolución por ejes puede alterar la trayectoria diagonal cerca de esquinas.
+La observación se basa exclusivamente en distancia. La resolución por ejes puede alterar la trayectoria diagonal cerca de esquinas con fotogramas muy largos. Las rutas diseñadas tienen verificaciones de recuperación específicas.
 
-Queda pendiente observar una partida sin explicación previa y registrar si la persona descubre desde dónde presentar el fragmento y cuándo pedir el respaldo a C.
+Queda pendiente probar con jugadores si descubren la justificación independiente, entienden por qué B revisa P1 y distinguen un cierre pendiente de un consenso vigente. La hipótesis de que esa decisión mejora la partida sigue abierta.

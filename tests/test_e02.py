@@ -2,7 +2,7 @@ from math import dist
 
 import pytest
 
-from game.beliefs import Belief
+from game.beliefs import Belief, Proposition
 from game.persuasion import OBSERVATION_RADIUS, Action
 from game.world import DURATION, EVIDENCE, GATE, MECHANISM, SPAWN, Result, World
 
@@ -46,12 +46,15 @@ def use_object(world, landmark):
     world.interact()
 
 
-def act(world, identifier, action, position=None):
+def act(world, identifier, action, position=None, *, proposition=Proposition.P1):
     person = npc(world, identifier)
     walk(world, *(person.position if position is None else position))
     world.interact()
     assert world.dialogue_npc is person
+    if proposition is not Proposition.P1:
+        world.select_proposition(proposition)
     assert action in world.dialogue_actions
+    world.clock.now += 2
     world.choose_action(action)
     reply = world.dialogue_text
     world.close_dialogue()
@@ -62,29 +65,29 @@ def test_e_opens_and_cancels_dialogue_without_changing_beliefs(world):
     a = npc(world, "A")
     walk(world, *a.position)
     world.choose_action(Action.ARGUE)
-    assert world.accepting == 0
+    assert world.accepting(Proposition.P1) == 0
     world.interact()
     assert world.dialogue_npc is a
     world.choose_action(Action.SHOW_EVIDENCE)
-    assert world.accepting == 0
+    assert world.accepting(Proposition.P1) == 0
     world.interact()
     assert world.dialogue_npc is None
-    assert world.accepting == 0
+    assert world.accepting(Proposition.P1) == 0
 
 
 def test_b_requires_evidence_and_can_be_shown_it_again(world):
     b = npc(world, "B")
     reply = act(world, "B", Action.SHOW_EVIDENCE)
     assert "falta el fragmento" in reply
-    assert b.belief is Belief.REJECT
+    assert b.beliefs[Proposition.P1] is Belief.REJECT
 
     use_object(world, EVIDENCE)
     act(world, "B", Action.SHOW_EVIDENCE)
-    assert b.belief is Belief.ACCEPT
+    assert b.beliefs[Proposition.P1] is Belief.ACCEPT
     act(world, "B", Action.WITHDRAW)
-    assert b.belief is Belief.UNKNOWN
+    assert b.beliefs[Proposition.P1] is Belief.UNKNOWN
     act(world, "B", Action.SHOW_EVIDENCE)
-    assert b.belief is Belief.ACCEPT
+    assert b.beliefs[Proposition.P1] is Belief.ACCEPT
     assert world.persuasion.has_evidence
 
 
@@ -94,11 +97,11 @@ def test_observation_depends_on_reachable_presentation_position(world, position,
     assert (dist(position, observer.position) <= OBSERVATION_RADIUS) is observed
     use_object(world, EVIDENCE)
     act(world, "B", Action.SHOW_EVIDENCE, position)
-    assert npc(world, "B").belief is Belief.ACCEPT
-    assert observer.belief is Belief.UNKNOWN
+    assert npc(world, "B").beliefs[Proposition.P1] is Belief.ACCEPT
+    assert observer.beliefs[Proposition.P1] is Belief.UNKNOWN
     assert (world.persuasion.witnessed_at is not None) is observed
     act(world, "E", Action.TALK)
-    assert observer.belief is (Belief.ACCEPT if observed else Belief.UNKNOWN)
+    assert observer.beliefs[Proposition.P1] is (Belief.ACCEPT if observed else Belief.UNKNOWN)
 
 
 def test_e_keeps_one_memory_after_repetition_and_leaving_the_area(world):
@@ -114,9 +117,9 @@ def test_e_keeps_one_memory_after_repetition_and_leaving_the_area(world):
     walk(world, *SPAWN)
     act(world, "B", Action.SHOW_EVIDENCE, (110, 402))
     assert world.persuasion.witnessed_at == latest_observation
-    assert npc(world, "E").belief is Belief.UNKNOWN
+    assert npc(world, "E").beliefs[Proposition.P1] is Belief.UNKNOWN
     act(world, "E", Action.TALK)
-    assert npc(world, "E").belief is Belief.ACCEPT
+    assert npc(world, "E").beliefs[Proposition.P1] is Belief.ACCEPT
 
 
 def test_c_requires_both_supporters_and_an_explicit_request(world):
@@ -124,20 +127,20 @@ def test_c_requires_both_supporters_and_an_explicit_request(world):
     assert "A y D" in act(world, "C", Action.ASK_SUPPORT)
     act(world, "A", Action.ARGUE)
     assert "de D" in act(world, "C", Action.ASK_SUPPORT)
-    assert c.belief is Belief.UNKNOWN
+    assert c.beliefs[Proposition.P1] is Belief.UNKNOWN
     assert "activa el mecanismo" in act(world, "D", Action.SHOW_DEMONSTRATION)
     use_object(world, MECHANISM)
-    assert world.gate_solid and npc(world, "D").belief is Belief.UNKNOWN
+    assert world.gate_solid and npc(world, "D").beliefs[Proposition.P1] is Belief.UNKNOWN
     act(world, "D", Action.SHOW_DEMONSTRATION)
-    assert c.belief is Belief.UNKNOWN
+    assert c.beliefs[Proposition.P1] is Belief.UNKNOWN
     act(world, "C", Action.TALK)
-    assert c.belief is Belief.UNKNOWN
+    assert c.beliefs[Proposition.P1] is Belief.UNKNOWN
     act(world, "C", Action.ASK_SUPPORT)
-    assert c.belief is Belief.ACCEPT
+    assert c.beliefs[Proposition.P1] is Belief.ACCEPT
 
 
 @pytest.mark.parametrize("supporters", ["ABE", "ADC"])
-def test_both_persuasion_routes_reach_the_exit(world, supporters):
+def test_both_persuasion_routes_reach_the_intermediate_zone(world, supporters):
     act(world, "A", Action.ARGUE)
     if supporters == "ABE":
         use_object(world, EVIDENCE)
@@ -150,11 +153,12 @@ def test_both_persuasion_routes_reach_the_exit(world, supporters):
         assert world.gate_solid
         act(world, "C", Action.ASK_SUPPORT)
 
-    assert {person.identifier for person in world.npcs if person.belief is Belief.ACCEPT} == set(supporters)
-    assert world.accepting == 3 and world.consensus and not world.gate_solid
+    assert {person.identifier for person in world.npcs if person.beliefs[Proposition.P1] is Belief.ACCEPT} == set(supporters)
+    assert world.accepting(Proposition.P1) == 3 and world.consensus(Proposition.P1) and not world.gate_solid
     walk(world, 430, GATE.center[1])
-    walk(world, 850, GATE.center[1])
-    assert world.crossed_gate and world.result is Result.WON
+    walk(world, 550, GATE.center[1])
+    assert world.player.box.left >= GATE.right and world.result is Result.PLAYING
+    assert world.bridge_solid
     assert world.time_left > 0
 
 
@@ -165,7 +169,7 @@ def test_withdrawal_in_dialogue_defers_gate_closure_until_player_leaves(world):
     act(world, "C", Action.ASK_SUPPORT)
     walk(world, 430, GATE.center[1])
     act(world, "D", Action.WITHDRAW, GATE.center)
-    assert world.accepting == 2 and not world.consensus and not world.gate_solid
+    assert world.accepting(Proposition.P1) == 2 and not world.consensus(Proposition.P1) and not world.gate_solid
     assert world.player.box.overlaps(GATE)
     walk(world, 520, GATE.center[1])
     assert world.gate_solid
@@ -180,12 +184,12 @@ def test_reset_restores_persuasion_state_and_timer(world):
     walk(world, *npc(world, "E").position)
     world.interact()
     world.choose_action(Action.TALK)
-    assert world.accepting == 2 and world.time_left < DURATION
+    assert world.accepting(Proposition.P1) == 2 and world.time_left < DURATION
     assert world.persuasion.has_evidence and world.persuasion.mechanism_active
     assert world.persuasion.witnessed_at is not None and world.dialogue_npc is not None
 
     world.reset()
-    assert world.accepting == 0 and world.time_left == DURATION and world.gate_solid
+    assert world.accepting(Proposition.P1) == 0 and world.time_left == DURATION and world.gate_solid
     assert not world.persuasion.has_evidence and not world.persuasion.mechanism_active
     assert world.persuasion.witnessed_at is None and world.dialogue_npc is None
     assert world.dialogue_text == world.notice == ""
