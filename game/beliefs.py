@@ -7,8 +7,12 @@ CONSENSUS_THRESHOLD = 3
 
 
 class Proposition(Enum):
-    P1 = "Existe un paso transitable"
-    P2 = "La pasarela es estable"
+    P1 = "El puente puede descender"
+    P2 = "El portón puede abrirse"
+
+    @property
+    def title(self) -> str:
+        return "Puente" if self is Proposition.P1 else "Portón"
 
 
 class Belief(Enum):

@@ -51,11 +51,14 @@ def act(world, identifier, action, position=None, *, proposition=Proposition.P1)
     walk(world, *(person.position if position is None else position))
     world.interact()
     assert world.dialogue_npc is person
-    if proposition is not Proposition.P1:
+    if world.dialogue_proposition is not proposition:
         world.select_proposition(proposition)
     assert action in world.dialogue_actions
     world.clock.now += 2
     world.choose_action(action)
+    if action is Action.WITHDRAW:
+        assert world.withdrawal_pending
+        world.resolve_withdrawal(confirm=True)
     reply = world.dialogue_text
     world.close_dialogue()
     return reply

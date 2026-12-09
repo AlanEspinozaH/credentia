@@ -1,0 +1,427 @@
+import pygame
+import pytest
+
+from game import prototype
+from game.beliefs import Belief, Proposition
+from game.persuasion import Action
+from game.ruins import VOID, draw_lift_bridge, draw_temple_gate
+from game.world import BOUNDS, DURATION, EXIT, GATE, MECHANISM, PLAN, Result, World
+from test_e02 import Clock, act, npc, use_object, walk
+from test_e03 import explore_and_return, fragment_route
+
+
+P1 = Proposition.P1
+P2 = Proposition.P2
+
+
+def test_selected_topic_persists_through_conversations_until_reset():
+    world = World(clock=Clock())
+    assert world.dialogue_proposition is P1
+    walk(world, *npc(world, "A").position)
+    world.select_proposition(P2)
+    assert world.dialogue_proposition is P1
+    world.interact()
+    world.select_proposition(P2)
+    assert Action.ANALYZE_SUPPORTS in world.dialogue_actions
+    world.close_dialogue()
+
+    walk(world, *npc(world, "B").position)
+    world.interact()
+    assert world.dialogue_proposition is P2 and Action.SHOW_PLAN in world.dialogue_actions
+    world.reset()
+    assert world.dialogue_proposition is P1 and world.dialogue_npc is None
+
+
+def test_first_plan_pickup_selects_porton_once():
+    world = World(clock=Clock())
+    fragment_route(world)
+    walk(world, 430, GATE.center[1])
+    walk(world, 550, GATE.center[1])
+    use_object(world, PLAN)
+    assert world.persuasion.has_plan and world.dialogue_proposition is P2
+    assert world.notice.splitlines() == [
+        "Nueva creencia por defender: abrir el portón",
+        "Tab cambia de creencia durante el diálogo.",
+    ]
+    pickup_notice = world.notice
+
+    walk(world, 550, GATE.center[1])
+    walk(world, 430, GATE.center[1])
+    walk(world, *npc(world, "A").position)
+    world.interact()
+    world.select_proposition(P1)
+    world.interact()
+    walk(world, 430, GATE.center[1])
+    walk(world, 550, GATE.center[1])
+    walk(world, *PLAN.position)
+    world.interact()
+    assert world.dialogue_proposition is P1
+    assert world.notice != pickup_notice
+
+
+def test_journal_holds_movement_and_leaves_clock_running():
+    world = World(clock=Clock())
+    fragment_route(world)
+    walk(world, *npc(world, "A").position)
+    world.interact()
+    world.toggle_journal()
+    assert world.journal_open and world.dialogue_npc is None
+    remaining = world.time_left
+    previous = world.player.box
+    world.clock.now += 15
+    world.interact()
+    world.update((1, 0), 0.5)
+    assert world.player.box == previous and world.dialogue_npc is None
+    assert world.time_left == remaining - 15
+    assert world.persuasion.has_evidence and world.persuasion.witnessed_at is not None
+    world.toggle_journal()
+    world.update((1, 0), 0.5)
+    assert not world.journal_open and world.player.box != previous
+    world.toggle_journal()
+    world.reset()
+    assert not world.journal_open and world.time_left == DURATION
+    assert not world.persuasion.has_evidence and world.persuasion.witnessed_at is None
+
+
+def test_game_loop_menu_tab_journal_loss_restart_and_victory(monkeypatch):
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+    monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
+    clock = Clock()
+    worlds = []
+    labels = set()
+    frames = 0
+    flip = pygame.display.flip
+    label = prototype.View.label
+
+    def create_world():
+        world = World(clock=clock)
+        worlds.append(world)
+        return world
+
+    def capture_label(view, text, *args, **kwargs):
+        labels.add(text)
+        label(view, text, *args, **kwargs)
+
+    def press(key):
+        pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=key))
+
+    def check_frame():
+        nonlocal frames
+        flip()
+        frames += 1
+        assert frames <= 10
+        if frames == 1:
+            assert not worlds and {"1/4", "S  Omitir introducción"} <= labels
+            clock.now = 600
+        elif frames == 2:
+            assert not worlds and prototype.TITLE in labels
+            press(pygame.K_s)
+        else:
+            assert len(worlds) == 1
+            world = worlds[0]
+            if frames == 3:
+                assert world.started_at == 600 and world.time_left == DURATION
+                assert world.result is Result.PLAYING and {"Puente", "Portón", "Portal del Velo"} <= labels
+                world.player.x, world.player.y = npc(world, "A").position
+                press(pygame.K_e)
+            elif frames == 4:
+                assert world.dialogue_proposition is P1 and world.dialogue_npc is npc(world, "A")
+                assert {"Bajar el puente", "Abrir el portón", "Activa"} <= labels
+                assert f"2   {Action.ARGUE.value}" in labels
+                assert f"2   {Action.ANALYZE_SUPPORTS.value}" not in labels
+                press(pygame.K_TAB)
+            elif frames == 5:
+                assert world.dialogue_proposition is P2 and f"«{P2.value}»" in labels
+                assert f"2   {Action.ANALYZE_SUPPORTS.value}" in labels
+                assert f"2   {Action.ARGUE.value}" not in labels
+                press(pygame.K_ESCAPE)
+                press(pygame.K_e)
+            elif frames == 6:
+                assert world.dialogue_proposition is P2 and world.dialogue_npc is npc(world, "A")
+                press(pygame.K_j)
+            elif frames == 7:
+                assert world.journal_open and "Diario de descubrimientos" in labels
+                assert "Cruce del puente · sin registro" in labels
+                clock.now = world.started_at + DURATION
+            elif frames == 8:
+                assert world.result is Result.LOST and "El tiempo se agotó" in labels
+                assert not world.journal_open
+                press(pygame.K_r)
+            elif frames == 9:
+                assert world.result is Result.PLAYING and world.time_left == DURATION
+                assert world.dialogue_proposition is P1 and not world.journal_open
+                # Aquí se prepara la llegada para verificar la pantalla de fin.
+                for person in world.npcs[:3]:
+                    person.beliefs.update({P1: Belief.ACCEPT, P2: Belief.ACCEPT})
+                world.player.x, world.player.y = EXIT.center
+                clock.now += 12
+            elif frames == 10:
+                assert world.result is Result.WON and "Victoria" in labels
+                assert "Tiempo empleado  00:12" in labels
+                assert "Consensos vigentes   Puente 3   ·   Portón 3" in labels
+                assert "¿Descubriste un nuevo mundo o ayudaste a crearlo?" in labels
+                press(pygame.K_ESCAPE)
+        labels.clear()
+
+    monkeypatch.setattr(prototype, "World", create_world)
+    monkeypatch.setattr(prototype.View, "label", capture_label)
+    monkeypatch.setattr(pygame.display, "flip", check_frame)
+    prototype.run()
+    assert frames == 10 and not pygame.get_init()
+
+
+@pytest.mark.parametrize("skip", [False, True], ids=["four-cards", "skip"])
+def test_intro_navigation_and_restart_only_run_the_clock_in_game(monkeypatch, skip):
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+    monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
+    clock = Clock()
+    worlds = []
+    pages = []
+    frames_running = 0
+    decisions = [(0, pygame.K_LEFT), (0, pygame.K_RETURN), (1, pygame.K_s)] if skip else [
+        (0, pygame.K_RETURN), (1, pygame.K_SPACE), (2, pygame.K_LEFT), (1, pygame.K_RETURN),
+        (2, pygame.K_SPACE), (3, pygame.K_RETURN),
+    ]
+
+    def create_world():
+        worlds.append(World(clock=clock))
+        return worlds[-1]
+
+    def press(key):
+        pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=key))
+
+    def check_intro(view, page):
+        assert not worlds
+        expected, key = decisions[len(pages)]
+        assert page == expected
+        pages.append(page)
+        clock.now += 200
+        press(key)
+
+    def check_game(view, world):
+        nonlocal frames_running
+        frames_running += 1
+        assert worlds == [world] and len(pages) == len(decisions)
+        assert world.started_at == clock.now and world.time_left == DURATION
+        if frames_running == 1:
+            assert clock.now > DURATION
+            clock.now += 25
+            press(pygame.K_r)
+        else:
+            press(pygame.K_ESCAPE)
+
+    monkeypatch.setattr(prototype, "World", create_world)
+    monkeypatch.setattr(prototype.View, "draw_menu", check_intro)
+    monkeypatch.setattr(prototype.View, "draw", check_game)
+    prototype.run()
+    assert frames_running == 2
+
+
+def test_obstacle_art_uses_effective_state_before_interpolation_finishes():
+    screen = pygame.Surface((100, 100))
+    rect = pygame.Rect(10, 10, 70, 78)
+    bridge_gap = (rect.right - 4, rect.centery - 7)
+    draw_lift_bridge(screen, rect, True, 0)
+    assert screen.get_at(bridge_gap)[:3] == VOID
+    draw_lift_bridge(screen, rect, False, 1)
+    assert screen.get_at(bridge_gap)[:3] != VOID
+
+    draw_temple_gate(screen, rect, True, 1)
+    closed_center = screen.get_at(rect.center)
+    base = screen.get_at((rect.left + 6, rect.centery))
+    draw_temple_gate(screen, rect, False, 0)
+    assert screen.get_at(rect.center) != closed_center
+    assert screen.get_at((rect.left + 6, rect.centery)) == base
+
+
+def test_menu_and_map_labels_fit_at_current_resolution(monkeypatch):
+    pygame.font.init()
+    try:
+        screen = pygame.Surface(prototype.WINDOW_SIZE)
+        view = prototype.View(screen)
+        texts = []
+        fills = []
+        markers = []
+        draw_rect = pygame.draw.rect
+
+        def capture_rect(surface, color, rect, *args, **kwargs):
+            if surface is screen and color == (40, 76, 73):
+                fills.append(pygame.Rect(rect))
+            return draw_rect(surface, color, rect, *args, **kwargs)
+
+        def capture_label(text, position, font, color=prototype.TEXT, *, center=False, right=False):
+            rect = font.render(text, True, color).get_rect()
+            if center:
+                rect.center = position
+            elif right:
+                rect.topright = position
+            else:
+                rect.topleft = position
+            texts.append((text, rect))
+            if font is view.small and text in ("+", "?", "−"):
+                markers.append(rect)
+
+        monkeypatch.setattr(pygame.draw, "rect", capture_rect)
+        monkeypatch.setattr(view, "label", capture_label)
+        for page in range(len(prototype.INTRO_TITLES)):
+            texts.clear()
+            fills.clear()
+            view.draw_menu(page)
+            assert all(screen.get_rect().contains(rect) for _, rect in texts)
+            button, = fills
+            name = "Comenzar partida" if page == 3 else "Enter / Espacio  Continuar"
+            assert button.inflate(-32, -12).contains(dict(texts)[name])
+            assert dict(texts)["S  Omitir introducción"].left > button.right
+        assert dict(texts)["Pulsa Enter o Espacio"].top > button.bottom
+
+        texts.clear()
+        world = World(clock=Clock())
+        use_object(world, MECHANISM)
+        view.draw(world)
+        map_text = dict(texts)
+        assert len(markers) == 10
+        assert map_text["El artesano"].right < GATE.left
+        assert map_text["Soportes del portón"].right < map_text["Portón"].left
+        assert map_text["+ Demostración registrada"].bottom < BOUNDS.bottom
+        assert all(not map_text["Máquina ancestral"].colliderect(marker) for marker in markers)
+
+        texts.clear()
+        walk(world, *npc(world, "D").position)
+        world.interact()
+        view.draw_dialogue(world)
+        dialogue_text = dict(texts)
+        assert pygame.Rect(540, 179, 179, 48).contains(dialogue_text["Bajar el puente"])
+        assert pygame.Rect(728, 179, 179, 48).contains(dialogue_text["Abrir el portón"])
+        panel = pygame.Rect(520, 120, *view.panel.get_size()).inflate(-20, -4)
+        assert all(panel.contains(rect) for _, rect in texts)
+    finally:
+        pygame.font.quit()
+
+
+def open_withdrawal(world, identifier, proposition):
+    walk(world, *npc(world, identifier).position)
+    world.interact()
+    world.select_proposition(proposition)
+    assert Action.WITHDRAW in world.dialogue_actions
+    world.choose_action(Action.WITHDRAW)
+    assert world.withdrawal_pending
+
+
+def test_cancelling_withdrawal_preserves_the_dialogue_beliefs_and_consensus():
+    world = World(clock=Clock())
+    fragment_route(world)
+    open_withdrawal(world, "A", P1)
+    before = tuple(person.beliefs.copy() for person in world.npcs)
+    previous_text = world.dialogue_text
+
+    world.select_proposition(P2)
+    world.choose_action(Action.WITHDRAW)
+    assert world.dialogue_proposition is P1 and world.withdrawal_pending
+    world.resolve_withdrawal(confirm=False)
+
+    assert not world.withdrawal_pending and world.dialogue_npc is npc(world, "A")
+    assert world.dialogue_text == previous_text
+    assert tuple(person.beliefs for person in world.npcs) == before
+    assert world.accepting(P1) == 3 and world.consensus(P1) and not world.gate_solid
+
+
+def test_confirming_with_three_supports_changes_only_the_selected_belief():
+    world = World(clock=Clock())
+    fragment_route(world)
+    explore_and_return(world)
+    act(world, "A", Action.ANALYZE_SUPPORTS, proposition=P2)
+    act(world, "D", Action.SHOW_LOAD_TEST, proposition=P2)
+    act(world, "C", Action.ASK_SUPPORT, proposition=P2)
+    open_withdrawal(world, "A", P2)
+    before = tuple(person.beliefs.copy() for person in world.npcs)
+    assert world.accepting(P2) == 3 and not world.bridge_solid
+
+    world.resolve_withdrawal(confirm=True)
+
+    before[0][P2] = Belief.UNKNOWN
+    assert tuple(person.beliefs for person in world.npcs) == before
+    assert world.accepting(P2) == 2 and not world.consensus(P2) and world.bridge_solid
+    assert world.consensus(P1) and not world.gate_solid
+    assert Action.WITHDRAW not in world.dialogue_actions
+
+
+@pytest.mark.parametrize("extra", [False, True], ids=["four-supports", "five-supports"])
+def test_confirming_with_more_than_three_supports_keeps_consensus(extra):
+    world = World(clock=Clock())
+    use_object(world, MECHANISM)
+    fragment_route(world)
+    act(world, "D", Action.SHOW_DEMONSTRATION)
+    if extra:
+        act(world, "C", Action.ASK_SUPPORT)
+    initial = 5 if extra else 4
+    open_withdrawal(world, "A", P1)
+    assert world.accepting(P1) == initial
+
+    world.resolve_withdrawal(confirm=True)
+
+    assert world.accepting(P1) == initial - 1
+    assert world.consensus(P1) and not world.gate_solid and not world.mechanism_available
+
+
+def test_clock_runs_during_confirmation_and_expiry_or_restart_clears_it():
+    clock = Clock()
+    world = World(clock=clock)
+    fragment_route(world)
+    open_withdrawal(world, "A", P1)
+    clock.now = world.started_at + DURATION - 1
+    world.update((1, 0), 1)
+    assert world.withdrawal_pending and world.time_left == 1
+    clock.now += 1
+    world.resolve_withdrawal(confirm=True)
+    assert world.result is Result.LOST and not world.withdrawal_pending
+    assert npc(world, "A").beliefs[P1] is Belief.ACCEPT
+
+    world.reset()
+    fragment_route(world)
+    open_withdrawal(world, "A", P1)
+    world.reset()
+    world.resolve_withdrawal(confirm=True)
+    assert not world.withdrawal_pending and world.dialogue_npc is None
+    assert world.accepting(P1) == 0 and world.time_left == DURATION
+
+
+def test_game_loop_escape_cancels_and_enter_confirms_withdrawal(monkeypatch):
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+    monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
+    world = World(clock=Clock())
+    fragment_route(world)
+    walk(world, *npc(world, "A").position)
+    frames = 0
+
+    def press(*keys):
+        for key in keys:
+            pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=key))
+
+    def check_menu(view, page):
+        press(pygame.K_s)
+
+    def check_game(view, current):
+        nonlocal frames
+        frames += 1
+        assert frames <= 5 and current is world
+        if frames == 1:
+            press(pygame.K_e, pygame.K_3)
+        elif frames == 2:
+            assert world.withdrawal_pending and world.accepting(P1) == 3
+            press(pygame.K_TAB, pygame.K_ESCAPE)
+        elif frames == 3:
+            assert not world.withdrawal_pending and world.accepting(P1) == 3
+            assert world.dialogue_proposition is P1 and world.dialogue_npc is npc(world, "A")
+            press(pygame.K_3)
+        elif frames == 4:
+            assert world.withdrawal_pending
+            press(pygame.K_RETURN)
+        else:
+            assert not world.withdrawal_pending and world.accepting(P1) == 2 and world.gate_solid
+            press(pygame.K_ESCAPE, pygame.K_ESCAPE)
+
+    monkeypatch.setattr(prototype, "World", lambda: world)
+    monkeypatch.setattr(prototype.View, "draw_menu", check_menu)
+    monkeypatch.setattr(prototype.View, "draw", check_game)
+    prototype.run()
+    assert frames == 5

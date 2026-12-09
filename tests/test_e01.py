@@ -37,6 +37,7 @@ def withdraw_at_gate(world):
     world.interact()
     assert world.dialogue_npc.identifier == "D"
     world.choose_action(Action.WITHDRAW)
+    world.resolve_withdrawal(confirm=True)
     world.close_dialogue()
 
 

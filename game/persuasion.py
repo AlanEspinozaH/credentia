@@ -6,22 +6,24 @@ from game.beliefs import Belief, NPC, Proposition
 
 
 OBSERVATION_RADIUS = 125
-EVIDENCE_NAME = "Fragmento del umbral"
-PLAN_NAME = "Plano actualizado"
+EVIDENCE_NAME = "Fragmento del Olvido"
+PLAN_NAME = "Plano del templo"
+SUPPORTS_NAME = "Soportes del portón"
+COUNTERWEIGHT_NAME = "Contrapeso del portón"
 
 
 class Action(Enum):
     TALK = "Conversar"
-    ARGUE = "Comparar las guías del muro"
+    ARGUE = "Comparar las guías del puente"
     SHOW_EVIDENCE = "Mostrar el fragmento"
-    REPORT_PASS_INSPECTION = "Describir las marcas del umbral"
+    REPORT_PASS_INSPECTION = "Describir las marcas del puente"
     ASK_SUPPORT = "Pedir el respaldo de A y D"
     SHOW_DEMONSTRATION = "Señalar el mecanismo activado"
-    ANALYZE_SUPPORTS = "Explicar la geometría de los soportes"
-    SHOW_PLAN = "Mostrar el plano actualizado"
-    SHOW_LOAD_TEST = "Reproducir la prueba de carga"
-    WITHDRAW = "Pedir que retire su respaldo"
-    WATCH_PASS = "Pedir que observe el paso"
+    ANALYZE_SUPPORTS = f"Explicar los {SUPPORTS_NAME.lower()}"
+    SHOW_PLAN = f"Mostrar el {PLAN_NAME.lower()}"
+    SHOW_LOAD_TEST = "Explicar la prueba del contrapeso"
+    WITHDRAW = "Retirar apoyo"
+    WATCH_PASS = "Pedir que observe el puente"
 
 
 class PassBasis(Enum):
@@ -30,19 +32,19 @@ class PassBasis(Enum):
 
 
 PROFILES = {
-    "A": ("Analítico", Action.ARGUE, "Si el muro oculta un paso, su estructura debería dar alguna pista."),
-    "B": ("Empírico", Action.SHOW_EVIDENCE, "Busca una pieza en la zona de exploración, al noroeste."),
-    "C": ("Social", Action.ASK_SUPPORT, "Escucharé la propuesta si A y D la respaldan. Pídemelo cuando estén de acuerdo."),
-    "D": ("Pragmático", Action.SHOW_DEMONSTRATION, "Activa el mecanismo al sur y muéstrame la señal. Al abrirse el Paso P1, el muro bloquea la palanca."),
-    "E": ("Observador", None, "Pídeme que mire el paso cuando vayas a cruzar o muéstrale a B el fragmento desde mi lado."),
+    "A": ("El erudito", Action.ARGUE, "Las guías talladas muestran cómo se mueve el puente. Fíjate en sus bisagras."),
+    "B": ("El investigador", Action.SHOW_EVIDENCE, "Quiero ver de qué piedra salió esa pieza. Busca un vestigio entre las losas del noroeste."),
+    "C": ("El mediador", Action.ASK_SUPPORT, "El erudito y el artesano miran estas ruinas de forma distinta. Si A y D coinciden, tráeme su respaldo."),
+    "D": ("El artesano", Action.SHOW_DEMONSTRATION, "Prueba la máquina ancestral antes de que el puente baje y trabe su palanca."),
+    "E": ("El testigo", None, "Pídeme que mire el puente al cruzar. También puedo observar si le muestras el fragmento a B desde mi lado."),
 }
 
 P2_PROFILES = {
-    "A": (Action.ANALYZE_SUPPORTS, "Inspecciona los soportes al otro lado del paso. Quiero saber cómo reparten el peso."),
-    "B": (Action.SHOW_PLAN, "Trae el plano actualizado de la zona intermedia para que pueda examinar los apoyos."),
-    "C": (Action.ASK_SUPPORT, "Pídeme el respaldo de A y D cuando ambos acepten que la pasarela es estable."),
-    "D": (Action.SHOW_LOAD_TEST, "Prueba la carga en la zona intermedia y muéstrame cómo responden los apoyos."),
-    "E": (None, "Reproduce la prueba de carga con D desde mi lado. Así podré observarla."),
+    "A": (Action.ANALYZE_SUPPORTS, f"Inspecciona los {SUPPORTS_NAME.lower()}. Quiero saber si permiten mover el portón."),
+    "B": (Action.SHOW_PLAN, f"Tráeme el {PLAN_NAME.lower()}. Quiero comparar sus trazos con los anclajes del portón."),
+    "C": (Action.ASK_SUPPORT, "Tráeme el respaldo de A y D sobre el portón. Quiero saber si coinciden también sobre esto."),
+    "D": (Action.SHOW_LOAD_TEST, f"Aplica una carga al {COUNTERWEIGHT_NAME.lower()} y muéstrame cómo la reparten los soportes."),
+    "E": (None, "Reproduce la prueba con el artesano desde mi lado. Necesito ver qué ocurre al cargar los apoyos."),
 }
 
 
@@ -93,36 +95,36 @@ class Persuasion:
             if self.witnessed_pass_at is not None:
                 return "Ya te vi cruzar. Podemos conversar sobre lo que observé."
             self.watching_pass = True
-            return "Miraré la abertura del muro. Atraviesa el paso por completo y vuelve a conversar conmigo."
+            return "Miraré el puente. Crúzalo por completo y vuelve a conversar conmigo."
         if action is Action.TALK:
             if npc.identifier == "E":
                 if self.witnessed_pass_at is not None:
-                    return self._accept(npc, proposition, "Te vi atravesar el muro por el paso abierto. Ahora respaldo que hay un paso transitable.")
+                    return self._accept(npc, proposition, "Te vi atravesar el puente descendido. Ahora creo que puede bajar.")
                 if self.witnessed_at is not None:
                     return self._accept(npc, proposition, "Vi cómo le mostraste el fragmento a B. Por lo que observé, respaldo la propuesta.")
             if npc.beliefs[proposition] is Belief.ACCEPT:
                 return "Sigo respaldando la propuesta."
             return PROFILES[npc.identifier][2]
         if action is Action.ARGUE:
-            return self._accept(npc, proposition, "Las guías a ambos lados están alineadas. Tiene sentido que el muro oculte un paso.")
+            return self._accept(npc, proposition, "Las guías coinciden a ambos lados. Las bisagras tienen espacio para bajar el puente.")
         if action is Action.REPORT_PASS_INSPECTION:
             if not self.inspected_bridge:
-                return "Cruza el paso e inspecciona la zona intermedia. Cuéntame qué marcas ves junto al umbral."
+                return "Cruza el puente e inspecciona el templo. Cuéntame qué marcas ves al otro lado."
             self.b_pass_basis = PassBasis.INSPECTION
-            return self._accept(npc, proposition, "Las marcas de tránsito continúan al otro lado del umbral. Eso respalda la existencia del paso.")
+            return self._accept(npc, proposition, "Las marcas continúan al otro lado. El puente debió bajar para que alguien cruzara.")
         if action is Action.SHOW_EVIDENCE:
             if not self.has_evidence:
                 return "Aún te falta el fragmento. Explora el noroeste del recinto."
             if self.b_reviewed_plan:
-                return "El plano cambió cómo interpreto el fragmento. Cuéntame qué observaste al cruzar el umbral."
+                return f"El {PLAN_NAME.lower()} cambió cómo interpreto el fragmento. Cuéntame qué viste al cruzar el puente."
             if self._observed(npcs, position):
                 self.witnessed_at = now
             if self.b_pass_basis is not PassBasis.INSPECTION:
                 self.b_pass_basis = PassBasis.FRAGMENT
-            return self._accept(npc, proposition, "El desgaste de este fragmento coincide con el umbral. Acepto que hay un paso.")
+            return self._accept(npc, proposition, "El desgaste del vestigio parece venir de una bisagra. Por ahora, creo que el puente puede bajar.")
         if not self.mechanism_active:
-            return "Primero activa el mecanismo al sur. La palanca se libera cuando el Paso P1 está cerrado."
-        return self._accept(npc, proposition, "La señal del mecanismo termina justo en la barrera. Ahora sí respaldo la propuesta.")
+            return "Primero activa el mecanismo al sur. La palanca de la máquina ancestral se libera con el puente alzado."
+        return self._accept(npc, proposition, "La señal de la máquina llega a la bisagra del puente. Su eje todavía puede girar. Cuenten con mi respaldo.")
 
     def _respond_p2(
         self, action: Action, npc: NPC, npcs: tuple[NPC, ...], position: tuple[float, float], now: float
@@ -130,28 +132,28 @@ class Persuasion:
         proposition = Proposition.P2
         if action is Action.TALK:
             if npc.identifier == "E" and self.witnessed_load_at is not None:
-                return self._accept(npc, proposition, "Vi cómo reprodujiste con D el reparto de la carga. Respaldo la estabilidad.")
+                return self._accept(npc, proposition, f"Vi con D cómo el {COUNTERWEIGHT_NAME.lower()} repartía la carga. Creo que el portón puede abrirse.")
             if npc.beliefs[proposition] is Belief.ACCEPT:
-                return "Sigo respaldando la estabilidad de la pasarela."
+                return "Sigo creyendo que el portón puede abrirse."
             return P2_PROFILES[npc.identifier][1]
         if action is Action.ANALYZE_SUPPORTS:
             if not self.inspected_bridge:
-                return "Primero inspecciona los soportes en la zona intermedia."
-            return self._accept(npc, proposition, "Los soportes triangulados reparten el peso entre los dos extremos. Respaldo la estabilidad.")
+                return f"Primero inspecciona los {SUPPORTS_NAME.lower()} en el templo."
+            return self._accept(npc, proposition, "Los soportes reparten el peso y dejan libres las guías. El portón puede abrirse.")
         if action is Action.SHOW_PLAN:
             if not self.has_plan:
-                return "Necesito el plano actualizado. Búscalo en la zona intermedia."
+                return f"Necesito el {PLAN_NAME.lower()}. Búscalo en la zona intermedia."
             self.b_reviewed_plan = True
             if npc.beliefs[Proposition.P1] is Belief.ACCEPT and self.b_pass_basis is PassBasis.FRAGMENT:
                 npc.beliefs[Proposition.P1] = Belief.UNKNOWN
                 self.b_pass_basis = None
-                return self._accept(npc, proposition, "El plano respalda la pasarela. El fragmento pudo venir del refuerzo del muro: ya no me basta para creer en el paso.")
-            return self._accept(npc, proposition, "El plano identifica los dos anclajes de la pasarela. Acepto que es estable.")
+                return self._accept(npc, proposition, f"El {PLAN_NAME.lower()} muestra cómo abrir el portón. El fragmento podría ser del templo, así que ya no me basta para creer que el puente baja.")
+            return self._accept(npc, proposition, f"El {PLAN_NAME.lower()} muestra el movimiento del portón. Acepto que puede abrirse.")
         if not self.load_test_done:
-            return "Haz primero la prueba de carga junto a la pasarela."
+            return f"Haz primero la prueba de carga en el {COUNTERWEIGHT_NAME.lower()}."
         if self._observed(npcs, position):
             self.witnessed_load_at = now
-        return self._accept(npc, proposition, "Tu demostración en el modelo reproduce el reparto de la carga entre ambos apoyos. Respaldo la estabilidad.")
+        return self._accept(npc, proposition, f"Los soportes resisten la carga. El {COUNTERWEIGHT_NAME.lower()} puede mover el portón.")
 
     @staticmethod
     def _observed(npcs: tuple[NPC, ...], position: tuple[float, float]) -> bool:

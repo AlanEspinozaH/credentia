@@ -3,36 +3,33 @@ from math import ceil
 import pygame
 
 from game.beliefs import CONSENSUS_THRESHOLD, Belief, NPC, Proposition
-from game.persuasion import EVIDENCE_NAME, OBSERVATION_RADIUS, PLAN_NAME, PROFILES
-from game.player import Box
+from game.feedback import Feedback, LOSS_COLOR, SUPPORT_COLOR
+from game.introduction import TITLES as INTRO_TITLES, draw_illustration
+from game.persuasion import EVIDENCE_NAME, OBSERVATION_RADIUS, PLAN_NAME, PROFILES, Action
+from game.ruins import (
+    BACKGROUND, CLUE_COLOR, CLOSED_COLOR, MEMORY_COLOR, MUTED, OPEN_COLOR, STONE,
+    TEXT, WALL, Ruins, diamond, draw_lift_bridge, draw_temple_gate, draw_veil,
+    drawbridge_symbol, screen_rect, seal_symbol,
+)
 from game.world import (
     BOUNDS, BRIDGE, DURATION, EVIDENCE, EXIT, GATE, INSPECTION, LOAD_TEST, MECHANISM,
-    PLAN, WALLS, Landmark, Result, World,
+    PLAN, FeedbackKind, Landmark, Result, World,
 )
 
 
 WINDOW_SIZE = (960, 540)
+TITLE = "Credentia — El umbral de las certezas"
 FADE_SECONDS = 0.28
 OBSERVATION_FLASH_SECONDS = 2.5
-BACKGROUND = (17, 22, 31)
-FLOOR = (25, 32, 43)
-WALL = (71, 83, 99)
-TEXT = (241, 245, 251)
-MUTED = (177, 191, 206)
-OPEN_COLOR = (105, 223, 194)
-CLOSED_COLOR = (252, 158, 122)
-CLUE_COLOR = (248, 211, 125)
 BELIEF_STYLE = {
-    Belief.REJECT: (CLOSED_COLOR, "-", "Rechaza"),
-    Belief.UNKNOWN: (CLUE_COLOR, "?", "Duda"),
-    Belief.ACCEPT: (OPEN_COLOR, "+", "Acepta"),
+    Belief.REJECT: (LOSS_COLOR, "−", "Rechaza"),
+    Belief.UNKNOWN: ((225, 138, 145), "?", "Duda"),
+    Belief.ACCEPT: (SUPPORT_COLOR, "+", "Acepta"),
 }
-
-
-def screen_rect(box: Box) -> pygame.Rect:
-    return pygame.Rect(
-        round(box.left), round(box.top), round(box.right - box.left), round(box.bottom - box.top)
-    )
+NPC_COLORS = {"A": (158, 203, 202), "B": (190, 193, 216), "C": (205, 172, 153),
+              "D": (192, 173, 126), "E": MEMORY_COLOR}
+TOPIC_SYMBOLS = {Proposition.P1: drawbridge_symbol, Proposition.P2: seal_symbol}
+TOPIC_CHOICES = {Proposition.P1: "Bajar el puente", Proposition.P2: "Abrir el portón"}
 
 
 def movement_direction(keys: pygame.key.ScancodeWrapper) -> tuple[int, int]:
@@ -46,66 +43,78 @@ class View:
     def __init__(self, screen: pygame.Surface):
         self.screen = screen
         self.small = pygame.font.Font(None, 21)
+        self.tab_font = pygame.font.Font(None, 19)
         self.medium = pygame.font.Font(None, 27)
         self.large = pygame.font.Font(None, 40)
-        self.gate_fill = pygame.Surface(screen_rect(GATE).size, pygame.SRCALPHA)
-        self.bridge_fill = pygame.Surface(screen_rect(BRIDGE).size, pygame.SRCALPHA)
+        self.ruins = Ruins(WINDOW_SIZE)
         self.shade = pygame.Surface(WINDOW_SIZE, pygame.SRCALPHA)
-        self.shade.fill((*BACKGROUND, 190))
+        self.shade.fill((*BACKGROUND, 220))
         self.effects = pygame.Surface(WINDOW_SIZE, pygame.SRCALPHA)
         self.panel = pygame.Surface((408, 340), pygame.SRCALPHA)
-        self.panel.fill((17, 22, 31, 244))
+        self.panel.fill((*BACKGROUND, 249))
+        self.feedback = Feedback(WINDOW_SIZE, self.small)
         self.show_observation_radius = False
-        self.gate_opacity = 1.0
-        self.bridge_extension = 0.0
+        self.reset_animation()
+
+    def reset_animation(self) -> None:
+        self.bridge_raise = 1.0
+        self.seal_open = 0.0
+        self.portal_phase = 0.0
+        self.feedback.reset()
 
     def animate_transformations(self, world: World, dt: float) -> None:
         step = dt / FADE_SECONDS
-        self.gate_opacity = min(1.0, max(0.0, self.gate_opacity + (step if world.gate_solid else -step)))
-        self.bridge_extension = min(1.0, max(0.0, self.bridge_extension + (-step if world.bridge_solid else step)))
+        self.bridge_raise = min(1.0, max(0.0, self.bridge_raise + (step if world.gate_solid else -step)))
+        self.seal_open = min(1.0, max(0.0, self.seal_open + (-step if world.bridge_solid else step)))
+        self.portal_phase = (self.portal_phase + dt / 2.2) % 1.0
 
     def draw(self, world: World) -> None:
-        self.screen.fill(BACKGROUND)
-        pygame.draw.rect(self.screen, FLOOR, screen_rect(BOUNDS))
-        middle = Box(GATE.right, BOUNDS.top, BRIDGE.left, BOUNDS.bottom)
-        final = Box(BRIDGE.right, BOUNDS.top, BOUNDS.right, BOUNDS.bottom)
-        pygame.draw.rect(self.screen, (27, 38, 49), screen_rect(middle))
-        pygame.draw.rect(self.screen, (27, 42, 47), screen_rect(final))
-        pygame.draw.rect(self.screen, WALL, screen_rect(BOUNDS), width=1)
-        for wall in WALLS:
-            pygame.draw.rect(self.screen, WALL, screen_rect(wall))
-        pygame.draw.rect(self.screen, (36, 65, 65), screen_rect(EXIT), border_radius=8)
-        pygame.draw.rect(self.screen, OPEN_COLOR, screen_rect(EXIT), width=2, border_radius=8)
-        self.label("SALIDA", EXIT.center, self.small, OPEN_COLOR, center=True)
-        self.draw_gate(world.gate_solid)
-        self.draw_bridge(world.bridge_solid)
-        self.label("Paso P1", (GATE.center[0], GATE.top - 14), self.small, TEXT, center=True)
-        self.label("Pasarela P2", (BRIDGE.center[0], BRIDGE.top - 14), self.small, TEXT, center=True)
+        self.screen.blit(self.ruins.terrain, (0, 0))
+        portal_active = world.consensus(Proposition.P1) and world.consensus(Proposition.P2)
+        draw_veil(self.screen, screen_rect(EXIT), self.portal_phase, portal_active)
+        self.label("Portal del Velo", (EXIT.center[0], EXIT.bottom + 14), self.small, MEMORY_COLOR, center=True)
+        draw_lift_bridge(self.screen, screen_rect(GATE), world.gate_solid, self.bridge_raise)
+        draw_temple_gate(self.screen, screen_rect(BRIDGE), world.bridge_solid, self.seal_open)
+        self.label("Templo de las certezas", (512, 107), self.small, MUTED)
+        self.label("Horizonte desconocido", (928, 107), self.small, MUTED, right=True)
+        for topic, box in ((Proposition.P1, GATE), (Proposition.P2, BRIDGE)):
+            width = self.small.size(topic.title)[0]
+            x, y = round(box.center[0] - (width + 22) / 2), round(box.top - 16)
+            pygame.draw.rect(self.screen, BACKGROUND, (x - 6, y - 10, width + 29, 21), border_radius=4)
+            TOPIC_SYMBOLS[topic](self.screen, CLUE_COLOR, (x + 4, y))
+            self.label(topic.title, (x + 19, y - 6), self.small)
         if world.persuasion.watching_pass:
-            self.label("E mira el paso", (GATE.center[0], GATE.top - 34), self.small, CLUE_COLOR, center=True)
-        self.label("RECINTO INICIAL", (32, 106), self.small, MUTED)
-        self.label("ZONA INTERMEDIA", (510, 106), self.small, MUTED)
-        self.label("ZONA FINAL", (802, 106), self.small, MUTED)
+            self.label("El testigo mira el puente", (GATE.center[0], GATE.top - 39), self.small, MEMORY_COLOR, center=True)
 
-        nearby = world.nearby_target() if world.result is Result.PLAYING and world.dialogue_npc is None else None
+        can_interact = world.result is Result.PLAYING and world.dialogue_npc is None and not world.journal_open
+        nearby = world.nearby_target() if can_interact else None
         self.draw_landmarks(world, nearby)
         observed = self.draw_observation(world)
+        self.feedback.draw_world(self.screen)
+        self.feedback.draw_edges(self.screen)
+        self.draw_consensus_notice(world)
         for npc in world.npcs:
             x, y = npc.position
-            color, symbol, _ = BELIEF_STYLE[npc.beliefs[Proposition.P1]]
-            _, second_symbol, _ = BELIEF_STYLE[npc.beliefs[Proposition.P2]]
+            color = NPC_COLORS[npc.identifier]
             if npc is nearby:
                 pygame.draw.circle(self.screen, TEXT, (x, y), 23, width=2)
-            pygame.draw.circle(self.screen, color, (x, y), 17)
+            diamond(self.screen, STONE, (x, y + 2), 20, 19)
+            if npc.identifier in ("A", "E"):
+                diamond(self.screen, color, (x, y), 17, 17)
+            elif npc.identifier in ("B", "D"):
+                pygame.draw.rect(self.screen, color, (x - 13, y - 13, 26, 26), border_radius=4 if npc.identifier == "B" else 0)
+            else:
+                pygame.draw.circle(self.screen, color, (x, y), 14)
             self.label(npc.identifier, (x, y), self.medium, BACKGROUND, center=True)
-            self.label(f"P1 {symbol}   P2 {second_symbol}", (x, y + 32), self.small, TEXT, center=True)
-
-        pygame.draw.rect(self.screen, (146, 185, 255), screen_rect(world.player.box), border_radius=4)
+        diamond(self.screen, TEXT, (world.player.x, world.player.y), 11, 11)
+        diamond(self.screen, (77, 94, 115), (world.player.x, world.player.y), 5, 5)
+        for npc in world.npcs:
+            self.draw_npc_labels(npc)
         self.draw_hud(world)
 
-        self.label("WASD / flechas  Mover    R  Reiniciar    F3  Radio de E    Esc  Salir", (20, 496), self.small, MUTED)
+        self.label("WASD / flechas  Mover    J  Diario    R  Reiniciar    Esc  Cerrar / salir", (20, 496), self.small, MUTED)
         if isinstance(nearby, NPC):
-            prompt = f"E  Interactuar con {nearby.identifier}"
+            prompt = f"E  Hablar con {PROFILES[nearby.identifier][0].lower()}"
         elif nearby is EVIDENCE:
             prompt = "E  Recoger fragmento"
         elif nearby is MECHANISM:
@@ -114,61 +123,100 @@ class View:
             elif world.persuasion.mechanism_active:
                 prompt = "E  Revisar demostración"
             else:
-                prompt = "E  Activar mecanismo"
+                prompt = "E  Accionar la máquina"
         elif nearby is PLAN:
-            prompt = "E  Recoger plano"
+            prompt = f"E  Recoger el {PLAN_NAME.lower()}"
         elif nearby is INSPECTION:
-            prompt = "E  Inspeccionar soportes"
+            prompt = f"E  Inspeccionar los {INSPECTION.identifier.lower()}"
         elif nearby is LOAD_TEST:
-            prompt = "E  Aplicar carga de prueba"
+            prompt = f"E  Probar el {LOAD_TEST.identifier.lower()}"
         else:
             prompt = ""
         if prompt:
             self.label(prompt, (940, 491), self.medium, right=True)
         if world.notice:
-            self.label(world.notice, (20, 520), self.small, CLUE_COLOR)
+            notice_lines = world.notice.splitlines()
+            if len(notice_lines) == 1:
+                self.label(notice_lines[0], (20, 520), self.small, CLUE_COLOR)
+            else:
+                for index, line in enumerate(notice_lines):
+                    self.label(line, (20, 62 + index * 16), self.small, CLUE_COLOR if index == 0 else MUTED)
         elif nearby is MECHANISM and world.mechanism_available:
-            self.label("Al abrirse el Paso P1, el muro bloquea la palanca.", (20, 520), self.small, CLUE_COLOR)
+            self.label("Cuando baja el puente, su eje inmoviliza la máquina.", (20, 520), self.small, CLUE_COLOR)
         if observed:
-            self.label(observed, (940, 520), self.small, OPEN_COLOR, right=True)
+            self.label(observed, (940, 520), self.small, MEMORY_COLOR, right=True)
         if world.dialogue_npc is not None:
             self.draw_dialogue(world)
+        if world.journal_open:
+            self.draw_journal(world)
         if world.result is not Result.PLAYING:
-            self.draw_result(world.result)
+            self.draw_result(world)
+
+    def draw_consensus_notice(self, world: World) -> None:
+        effect = self.feedback.consensus_notice()
+        if effect is None:
+            self.label("Recinto del olvido", (34, 107), self.small, MUTED)
+            return
+        bridge = effect.event.proposition is Proposition.P1
+        if effect.event.kind is FeedbackKind.CONSENSUS:
+            message = "¡Consenso alcanzado! El puente desciende" if bridge else "¡Consenso alcanzado! El portón se abre"
+        elif bridge:
+            detail = "El puente vuelve a elevarse" if world.gate_solid else "El puente se elevará al despejarse"
+            message = f"Consenso perdido. {detail}"
+        else:
+            detail = "El portón vuelve a cerrarse" if world.bridge_solid else "El portón se cerrará al despejarse"
+            message = f"Consenso perdido. {detail}"
+        width, height = self.small.size(message)
+        pygame.draw.rect(self.screen, BACKGROUND, (28, 103, width + 12, height + 8), border_radius=4)
+        self.label(message, (34, 107), self.small, effect.color)
+
+    def draw_npc_labels(self, npc: NPC) -> None:
+        x, y = npc.position
+        if npc.identifier == "D":
+            name_center, belief_y = (x - 61, y - 9), y + 13
+        else:
+            name_center, belief_y = (x, y + 29), y + 47
+        self.label(PROFILES[npc.identifier][0], name_center, self.small, NPC_COLORS[npc.identifier], center=True)
+        for index, proposition in enumerate(Proposition):
+            left = name_center[0] - 38 + index * 39
+            color, symbol, _ = BELIEF_STYLE[npc.beliefs[proposition]]
+            badge = (left, belief_y - 9, 37, 19)
+            pygame.draw.rect(self.screen, BACKGROUND, badge, border_radius=4)
+            pygame.draw.rect(self.screen, STONE, badge, width=1, border_radius=4)
+            TOPIC_SYMBOLS[proposition](self.screen, color, (left + 10, belief_y))
+            self.label(symbol, (left + 27, belief_y), self.small, color, center=True)
 
     def draw_hud(self, world: World) -> None:
-        self.label("CREDENTIA / E05", (20, 14), self.medium)
+        self.label("El umbral de las certezas", (20, 14), self.medium)
         if not world.consensus(Proposition.P1):
-            objective = "Consigue tres apoyos para abrir el paso."
+            objective = "Consigue tres apoyos para bajar el puente."
         elif not world.persuasion.inspected_bridge:
-            objective = "Explora la zona intermedia e inspecciona la pasarela."
+            objective = f"Inspecciona los {INSPECTION.identifier.lower()} en el templo."
         elif not world.consensus(Proposition.P2):
-            objective = "Consigue tres apoyos para estabilizar la pasarela."
+            objective = "Consigue tres apoyos para abrir el portón."
         else:
-            objective = "Cruza la pasarela y alcanza la salida."
+            objective = "Cruza el portón y alcanza el Portal del Velo."
         self.label(objective, (20, 44), self.small)
-        evidence = []
-        if world.persuasion.has_evidence:
-            evidence.append(EVIDENCE_NAME)
-        if world.persuasion.has_plan:
-            evidence.append(PLAN_NAME.lower())
-        self.label("Evidencias  ·  " + (", ".join(evidence) or "ninguna"), (20, 68), self.small, CLUE_COLOR)
 
         for proposition, solid, x in ((Proposition.P1, world.gate_solid, 452), (Proposition.P2, world.bridge_solid, 658)):
             agreed = world.consensus(proposition)
-            agreement = "consenso" if agreed else "sin consenso"
+            count = world.accepting(proposition)
+            support = "apoyo" if count == 1 else "apoyos"
+            consensus_color = BELIEF_STYLE[Belief.ACCEPT if agreed else Belief.UNKNOWN][0]
             if solid:
-                status = "Bloqueado"
+                status = "Alzado · bloqueado" if proposition is Proposition.P1 else "Cerrado · bloqueado"
             elif agreed:
-                status = "Transitable"
+                status = "Descendido · transitable" if proposition is Proposition.P1 else "Abierto · transitable"
             else:
-                status = "Transitable · cierre pendiente"
-            title = "Paso" if proposition is Proposition.P1 else "Pasarela"
-            self.label(f"{proposition.name}  ·  {title}", (x, 14), self.medium)
-            self.label(f"{world.accepting(proposition)}/{CONSENSUS_THRESHOLD}  ·  {agreement}", (x, 44), self.small, MUTED)
-            self.label(status, (x, 68), self.small, CLOSED_COLOR if solid else OPEN_COLOR)
+                status = "Cierre diferido · transitable"
+            TOPIC_SYMBOLS[proposition](self.screen, consensus_color, (x + 8, 23))
+            self.label(proposition.title, (x + 23, 14), self.medium)
+            self.feedback.draw_counter(self.screen, proposition, (x - 4, 41))
+            self.label(f"{count} {support} · mínimo {CONSENSUS_THRESHOLD}", (x, 44), self.small, consensus_color)
+            self.label(status, (x, 68), self.small, BELIEF_STYLE[Belief.REJECT][0] if solid else consensus_color)
         minutes, seconds = divmod(ceil(world.time_left), 60)
         self.label(f"{minutes:02d}:{seconds:02d}", (940, 12), self.large, right=True)
+        self.label(self.feedback.sound.status, (940, 51), self.small, MUTED, right=True)
 
     def draw_landmarks(self, world: World, nearby: NPC | Landmark | None) -> None:
         for x in (GATE.left - 10, GATE.right + 10):
@@ -179,22 +227,27 @@ class View:
 
         x, y = EVIDENCE.position
         if not world.persuasion.has_evidence:
-            pygame.draw.polygon(self.screen, CLUE_COLOR, ((x, y - 12), (x + 10, y), (x, y + 12), (x - 10, y)))
-            self.label("Exploración", (x, y + 28), self.small, CLUE_COLOR, center=True)
+            diamond(self.screen, CLUE_COLOR, (x, y), 11, 14)
+            diamond(self.screen, STONE, (x, y - 1), 4, 6, 1)
+            self.label("Vestigio", (x, y + 25), self.small, CLUE_COLOR, center=True)
 
         self.draw_mechanism(world)
 
-        for target, symbol, color in (
-            (PLAN, "=", CLUE_COLOR),
-            (INSPECTION, "?", OPEN_COLOR if world.persuasion.inspected_bridge else CLUE_COLOR),
-            (LOAD_TEST, "+", OPEN_COLOR if world.persuasion.load_test_done else MUTED),
+        for target, symbol, color, title in (
+            (PLAN, "=", CLUE_COLOR, PLAN_NAME),
+            (INSPECTION, "?", OPEN_COLOR if world.persuasion.inspected_bridge else CLUE_COLOR, INSPECTION.identifier),
+            (LOAD_TEST, "+", OPEN_COLOR if world.persuasion.load_test_done else MUTED, LOAD_TEST.identifier),
         ):
             if target is PLAN and world.persuasion.has_plan:
                 continue
             x, y = target.position
-            pygame.draw.rect(self.screen, color, (x - 12, y - 12, 24, 24), width=2, border_radius=4)
+            diamond(self.screen, STONE, (x, y), 15, 17)
+            diamond(self.screen, color, (x, y), 15, 17, 2)
             self.label(symbol, (x, y), self.medium, color, center=True)
-            self.label(target.identifier, (x, y + 25), self.small, color, center=True)
+            if target is INSPECTION:
+                self.label(title, (x - 23, y - 7), self.small, color, right=True)
+            else:
+                self.label(title, (x, y + 25), self.small, color, center=True)
 
         if isinstance(nearby, Landmark):
             pygame.draw.circle(self.screen, TEXT, nearby.position, 23, width=2)
@@ -203,29 +256,22 @@ class View:
         x, y = MECHANISM.position
         available = world.mechanism_available
         color = OPEN_COLOR if available else CLOSED_COLOR
-        joint = (GATE.left + 5, GATE.bottom + 24)
-        pygame.draw.lines(self.screen, color, False, ((x, y), (x, joint[1]), joint), 3)
-        pygame.draw.circle(self.screen, color, joint, 4)
-        if world.persuasion.mechanism_active:
-            pygame.draw.line(self.screen, CLUE_COLOR, (x, y), (GATE.left - 12, GATE.center[1]), 2)
-
-        base = (x - 15, y - 15, 30, 30)
-        pygame.draw.rect(self.screen, FLOOR, base, border_radius=5)
-        pygame.draw.rect(self.screen, color, base, width=2, border_radius=5)
-        lever_tip = (round(x + 8 - 16 * self.gate_opacity), y - 7)
-        pygame.draw.line(self.screen, color, (x, y + 7), lever_tip, 3)
-        pygame.draw.circle(self.screen, color, lever_tip, 3)
-        status = "Disponible" if available else "Bloqueado por el Paso P1"
-        self.label("Mecanismo", (x, y + 27), self.small, TEXT, center=True)
-        self.label(status, (x, y + 44), self.small, color, center=True)
-        if world.persuasion.mechanism_active:
-            self.label("+ Demostración registrada", (x, y + 61), self.small, CLUE_COLOR, center=True)
+        recorded = world.persuasion.mechanism_active
+        self.ruins.draw_machine(self.screen, color, recorded, self.bridge_raise)
+        status = "Disponible" if available else "Bloqueada por el puente"
+        labels = [("Máquina ancestral", TEXT), (status, color)]
+        if recorded:
+            labels.append(("+ Demostración registrada", CLUE_COLOR))
+        width = max(self.small.size(label)[0] for label, _ in labels) + 20
+        pygame.draw.rect(self.screen, BACKGROUND, (x - width // 2, y + 21, width, 8 + 16 * len(labels)), border_radius=5)
+        for index, (label, label_color) in enumerate(labels):
+            self.label(label, (x, y + 32 + index * 16), self.small, label_color, center=True)
 
     def draw_observation(self, world: World) -> str | None:
         observations = (
-            ("E presenció la presentación", world.persuasion.witnessed_at),
-            ("E presenció la demostración", world.persuasion.witnessed_load_at),
-            ("E te vio cruzar el paso", world.persuasion.witnessed_pass_at),
+            ("El testigo vio el fragmento", world.persuasion.witnessed_at),
+            ("El testigo vio la demostración", world.persuasion.witnessed_load_at),
+            ("El testigo te vio cruzar el puente", world.persuasion.witnessed_pass_at),
         )
         message, witnessed_at = max(observations, key=lambda observation: (
             float("-inf") if observation[1] is None else observation[1]
@@ -238,11 +284,11 @@ class View:
         observer = next(npc for npc in world.npcs if npc.identifier == "E")
         self.effects.fill((0, 0, 0, 0))
         if self.show_observation_radius:
-            pygame.draw.circle(self.effects, (*OPEN_COLOR, 32), observer.position, OBSERVATION_RADIUS)
-            pygame.draw.circle(self.effects, (*OPEN_COLOR, 145), observer.position, OBSERVATION_RADIUS, width=2)
+            pygame.draw.circle(self.effects, (*MEMORY_COLOR, 32), observer.position, OBSERVATION_RADIUS)
+            pygame.draw.circle(self.effects, (*MEMORY_COLOR, 145), observer.position, OBSERVATION_RADIUS, width=2)
         if remaining:
             radius = round(24 + (1 - remaining) * 22)
-            pygame.draw.circle(self.effects, (*OPEN_COLOR, round(255 * remaining)), observer.position, radius, width=3)
+            pygame.draw.circle(self.effects, (*MEMORY_COLOR, round(255 * remaining)), observer.position, radius, width=3)
         bounds = screen_rect(BOUNDS)
         self.screen.blit(self.effects, bounds.topleft, area=bounds)
         return message if remaining > 0 else None
@@ -254,69 +300,184 @@ class View:
         self.screen.blit(self.panel, (x, y))
         pygame.draw.rect(self.screen, WALL, (x, y, *self.panel.get_size()), width=2)
         self.label(f"{npc.identifier}  ·  {role}", (x + 20, y + 18), self.large)
-        for proposition in Proposition:
-            color, symbol, belief = BELIEF_STYLE[npc.beliefs[proposition]]
-            dx = 20 if proposition is Proposition.P1 else 207
-            self.label(f"{proposition.name}  {symbol}  {belief}", (x + dx, y + 58), self.small, color)
         topic = world.dialogue_proposition
-        self.label(f"{topic.name}  ·  {topic.value}", (x + 20, y + 88), self.medium, CLUE_COLOR)
+        for index, proposition in enumerate(Proposition):
+            left = x + 20 + index * 188
+            active = topic is proposition
+            rect = (left, y + 59, 179, 48)
+            pygame.draw.rect(self.screen, (42, 43, 53) if active else BACKGROUND, rect, border_radius=5)
+            pygame.draw.rect(self.screen, TEXT if active else WALL, rect, width=2 if active else 1, border_radius=5)
+            self.label(TOPIC_CHOICES[proposition], (left + 27, y + 65), self.tab_font)
+            color, symbol, belief = BELIEF_STYLE[npc.beliefs[proposition]]
+            TOPIC_SYMBOLS[proposition](self.screen, color, (left + 15, y + 73))
+            self.label(f"{symbol}  {belief}", (left + 30, y + 86), self.small, color)
+            if active:
+                self.label("Activa", (left + 168, y + 86), self.small, TEXT, right=True)
+        self.label(f"«{topic.value}»", (x + 20, y + 116), self.medium, CLUE_COLOR)
+        self.feedback.draw_dialogue_badge(self.screen, npc.position, topic, x + 340, y + 124)
 
+        if world.withdrawal_pending:
+            self.draw_withdrawal(world, x + 20, y)
+            return
+
+        self.paragraph(world.dialogue_text, (x + 20, y + 151), self.small, self.panel.get_width() - 40)
+
+        for number, action in enumerate(world.dialogue_actions, start=1):
+            name = f"Retirar apoyo al {topic.title.lower()}" if action is Action.WITHDRAW else action.value
+            self.label(f"{number}   {name}", (x + 20, y + 211 + (number - 1) * 22), self.small, OPEN_COLOR)
+        self.label("Tab: cambiar la creencia que intentas conseguir", (x + 20, y + 300), self.small, CLUE_COLOR)
+        self.label("E / Esc  Cerrar", (x + 20, y + 321), self.small, MUTED)
+
+    def draw_withdrawal(self, world: World, x: int, y: int) -> None:
+        topic = world.dialogue_proposition
+        count = world.accepting(topic)
+        after = count - 1
+        color = BELIEF_STYLE[Belief.ACCEPT if after >= CONSENSUS_THRESHOLD else Belief.UNKNOWN][0]
+        if after >= CONSENSUS_THRESHOLD:
+            outcome = "Se conserva el consenso."
+            effect = "La transformación se mantendrá."
+        elif world.consensus(topic):
+            outcome = "Se perderá el consenso."
+            effect = (
+                "El puente volverá a elevarse cuando sea seguro hacerlo."
+                if topic is Proposition.P1 else "El portón volverá a cerrarse cuando sea seguro hacerlo."
+            )
+        else:
+            outcome = "La creencia seguirá sin consenso."
+            effect = "El estado físico se mantendrá."
+        before_unit = "apoyo" if count == 1 else "apoyos"
+        after_unit = "apoyo" if after == 1 else "apoyos"
+        self.label(f"Retirar apoyo al {topic.title.lower()}", (x, y + 151), self.medium, CLUE_COLOR)
+        self.label(f"Ahora: {count} {before_unit}. Después: {after} {after_unit}.", (x, y + 186), self.small)
+        self.label(outcome, (x, y + 217), self.small, color)
+        self.paragraph(effect, (x, y + 242), self.small, self.panel.get_width() - 40)
+        self.label("Enter  Confirmar    ·    Esc  Cancelar", (x, y + 306), self.small, CLUE_COLOR)
+
+    def draw_journal(self, world: World) -> None:
+        notes = world.persuasion
+        area = pygame.Rect(205, 103, 550, 369)
+        self.screen.blit(self.shade, (0, 96), area=pygame.Rect(0, 96, 960, 384))
+        pygame.draw.rect(self.screen, BACKGROUND, area, border_radius=8)
+        pygame.draw.rect(self.screen, MEMORY_COLOR, area, width=1, border_radius=8)
+        self.label("Diario de descubrimientos", (232, 125), self.large)
+        sections = (
+            ("Vestigios", CLUE_COLOR, (
+                f"{EVIDENCE_NAME} · {'recogido' if notes.has_evidence else 'por hallar'}",
+                f"{PLAN_NAME} · {'recogido' if notes.has_plan else 'por hallar'}",
+                INSPECTION.identifier + " · " + ("inspeccionados" if notes.inspected_bridge else "por inspeccionar"),
+            )),
+            ("Memoria del testigo", MEMORY_COLOR, (
+                "Presentación del fragmento · " + ("observada" if notes.witnessed_at is not None else "sin registro"),
+                "Cruce del puente · " + ("observado" if notes.witnessed_pass_at is not None else "en espera" if notes.watching_pass else "sin registro"),
+                "Demostración de carga · " + ("observada" if notes.witnessed_load_at is not None else "sin registro"),
+            )),
+            ("Máquina y contrapeso", OPEN_COLOR, (
+                "Máquina ancestral · " + ("disponible" if world.mechanism_available else "bloqueada por el puente"),
+                "Señal de la máquina · " + ("registrada" if notes.mechanism_active else "sin registro"),
+                LOAD_TEST.identifier + " · " + ("prueba realizada" if notes.load_test_done else "prueba pendiente"),
+            )),
+        )
+        y = 169
+        for title, color, entries in sections:
+            self.label(title, (232, y), self.medium, color)
+            y += 26
+            for entry in entries:
+                self.label(entry, (248, y), self.small)
+                y += 18
+            y += 10
+        self.label("J / Esc  Cerrar    ·    El tiempo sigue corriendo", (232, 447), self.small, MUTED)
+
+    def draw_menu(self, page: int) -> None:
+        self.screen.blit(self.ruins.terrain, (0, 0))
+        self.screen.blit(self.shade, (0, 0))
+        self.label(TITLE, (52, 29), self.medium, CLUE_COLOR)
+        self.label(self.feedback.sound.status, (820, 31), self.small, MUTED, right=True)
+        self.label(f"{page + 1}/{len(INTRO_TITLES)}", (908, 29), self.medium, MUTED, right=True)
+        card = (52, 70, 856, 385)
+        pygame.draw.rect(self.screen, BACKGROUND, card, border_radius=9)
+        pygame.draw.rect(self.screen, WALL, card, width=1, border_radius=9)
+        self.label(INTRO_TITLES[page], (82, 119), self.large)
+        draw_illustration(self.screen, page)
+        if page == 0:
+            self.paragraph("Despiertas entre ruinas suspendidas sobre el vacío. Un extraño portal parece ser tu única salida.",
+                           (82, 182), self.medium, 365)
+            self.label("Portal del Velo", (793, 263), self.small, MEMORY_COLOR, center=True)
+        elif page == 1:
+            self.paragraph("Cuando tres habitantes creen en lo mismo, la realidad se transforma. Explora y conversa con ellos para conseguir su apoyo.",
+                           (82, 182), self.medium, 365)
+            self.label("«Tres personas hacen un tigre»", (82, 332), self.medium, CLUE_COLOR)
+        elif page == 2:
+            self.paragraph("Primero baja el puente. Después abre el portón del templo.", (82, 182), self.medium, 365)
+            self.label("Puente", (695, 151), self.medium, CLUE_COLOR, center=True)
+            self.label("Portón", (695, 293), self.medium, CLUE_COLOR, center=True)
+        else:
+            self.paragraph("Pulsa Tab durante una conversación para cambiar la creencia que intentas defender.",
+                           (82, 167), self.medium, 365)
+            controls = ("WASD o flechas  Mover", "E  Interactuar    ·    Tab  Cambiar creencia",
+                        "1–4  Elegir acciones    ·    J  Diario")
+            for index, control in enumerate(controls):
+                self.label(control, (82, 240 + index * 21), self.small)
+            self.paragraph("Retirar un apoyo puede deshacer una transformación. Hazlo solo cuando necesites cambiar tu estrategia.",
+                           (82, 310), self.small, 365, CLUE_COLOR)
+            self.label("270 segundos (4:30) al comenzar", (82, 395), self.medium, CLUE_COLOR)
+            self.label("El erudito", (550, 159), self.medium)
+            self.label(TOPIC_CHOICES[Proposition.P1], (578, 203), self.tab_font)
+            self.label(TOPIC_CHOICES[Proposition.P2], (729, 203), self.tab_font, MUTED)
+            TOPIC_SYMBOLS[Proposition.P1](self.screen, BELIEF_STYLE[Belief.ACCEPT][0], (564, 210))
+            TOPIC_SYMBOLS[Proposition.P2](self.screen, BELIEF_STYLE[Belief.UNKNOWN][0], (715, 210))
+            self.label("+ Acepta", (578, 225), self.tab_font, BELIEF_STYLE[Belief.ACCEPT][0])
+            self.label("? Duda", (729, 225), self.tab_font, BELIEF_STYLE[Belief.UNKNOWN][0])
+            self.label(f"«{Proposition.P1.value}»", (550, 263), self.small, CLUE_COLOR)
+            self.label("1  Conversar", (550, 294), self.small)
+            self.label("Tab  Cambiar la creencia", (550, 337), self.small, CLUE_COLOR)
+            for x, belief, name in ((585, Belief.ACCEPT, "Aceptación"), (695, Belief.UNKNOWN, "Duda"),
+                                    (805, Belief.REJECT, "Rechazo")):
+                color, symbol, _ = BELIEF_STYLE[belief]
+                self.label(f"{symbol} {name}", (x, 398), self.small, color, center=True)
+
+        last_page = page == len(INTRO_TITLES) - 1
+        action = "Comenzar partida" if last_page else "Enter / Espacio  Continuar"
+        width, height = self.medium.size(action)
+        button = pygame.Rect(0, 0, width + 48, height + 20)
+        button.center = (480, 485)
+        pygame.draw.rect(self.screen, (40, 76, 73), button, border_radius=5)
+        pygame.draw.rect(self.screen, OPEN_COLOR, button, width=1, border_radius=5)
+        self.label(action, button.center, self.medium, center=True)
+        if page > 0:
+            self.label("Flecha izquierda  Regresar", (52, 480), self.small, MUTED)
+        self.label("S  Omitir introducción", (908, 480), self.small, MUTED, right=True)
+        if last_page:
+            self.label("Pulsa Enter o Espacio", (480, 520), self.small, MUTED, center=True)
+
+    def draw_result(self, world: World) -> None:
+        self.screen.blit(self.shade, (0, 0))
+        won = world.result is Result.WON
+        color = OPEN_COLOR if won else CLOSED_COLOR
+        diamond(self.screen, color, (480, 160), 19, 19, 2)
+        self.label("Victoria" if won else "El tiempo se agotó", (480, 211), self.large, color, center=True)
+        if won:
+            minutes, seconds = divmod(int(DURATION - world.time_left), 60)
+            self.label(f"Tiempo empleado  {minutes:02d}:{seconds:02d}", (480, 252), self.medium, center=True)
+            self.label(f"Consensos vigentes   Puente {world.accepting(Proposition.P1)}   ·   Portón {world.accepting(Proposition.P2)}",
+                       (480, 283), self.medium, CLUE_COLOR, center=True)
+            self.label("Atravesaste el Portal del Velo hacia una realidad desconocida.", (480, 320), self.medium, center=True)
+            self.label("¿Descubriste un nuevo mundo o ayudaste a crearlo?", (480, 350), self.medium, MEMORY_COLOR, center=True)
+        else:
+            self.label("El vacío conserva las ruinas. Todavía puedes volver al umbral.", (480, 278), self.medium, center=True)
+        self.label("R  Volver al recinto     Esc  Salir", (480, 405), self.small, MUTED, center=True)
+
+    def paragraph(self, text, position, font, width, color=TEXT):
+        x, y = position
         line = ""
-        line_y = y + 124
-        for word in world.dialogue_text.split():
+        for word in text.split():
             candidate = f"{line} {word}".strip()
-            if self.small.size(candidate)[0] > self.panel.get_width() - 40:
-                self.label(line, (x + 20, line_y), self.small)
-                line_y += 19
+            if line and font.size(candidate)[0] > width:
+                self.label(line, (x, y), font, color)
+                y += font.get_height() + 5
                 line = word
             else:
                 line = candidate
-        self.label(line, (x + 20, line_y), self.small)
-
-        for number, action in enumerate(world.dialogue_actions, start=1):
-            self.label(f"{number}   {action.value}", (x + 20, y + 202 + (number - 1) * 24), self.small, OPEN_COLOR)
-        self.label("Tab  Cambiar proposición     E / Esc  Cerrar", (x + 20, y + 313), self.small, MUTED)
-
-    def draw_gate(self, solid: bool) -> None:
-        rect = screen_rect(GATE)
-        u = self.gate_opacity
-        alpha = round(224 * u * u * (3 - 2 * u))
-        self.gate_fill.fill((*CLOSED_COLOR, alpha))
-        self.screen.blit(self.gate_fill, rect)
-        if solid:
-            pygame.draw.rect(self.screen, CLOSED_COLOR, rect, width=3)
-            pygame.draw.line(self.screen, CLOSED_COLOR, rect.topleft, (rect.right - 1, rect.bottom - 1), 3)
-            pygame.draw.line(self.screen, CLOSED_COLOR, (rect.right - 1, rect.top), (rect.left, rect.bottom - 1), 3)
-        else:
-            pygame.draw.line(self.screen, OPEN_COLOR, rect.topleft, (rect.right - 1, rect.top), 3)
-            pygame.draw.line(self.screen, OPEN_COLOR, (rect.left, rect.bottom - 1), (rect.right - 1, rect.bottom - 1), 3)
-            x, y = rect.center
-            pygame.draw.lines(self.screen, OPEN_COLOR, False, ((x - 4, y - 8), (x + 4, y), (x - 4, y + 8)), 3)
-
-    def draw_bridge(self, solid: bool) -> None:
-        rect = screen_rect(BRIDGE)
-        pygame.draw.rect(self.screen, BACKGROUND, rect)
-        if not solid:
-            pygame.draw.rect(self.screen, (35, 78, 72), rect)
-            for y in (rect.top + 3, rect.bottom - 4):
-                pygame.draw.line(self.screen, OPEN_COLOR, (rect.left, y), (rect.right - 1, y), 2)
-        self.bridge_fill.fill((0, 0, 0, 0))
-        u = self.bridge_extension
-        width = round(6 + (rect.width / 2 - 6) * u * u * (3 - 2 * u))
-        for x in (0, rect.width - width):
-            pygame.draw.rect(self.bridge_fill, (*OPEN_COLOR, 115), (x, 12, width, rect.height - 24))
-        self.screen.blit(self.bridge_fill, rect)
-        symbol = "X" if solid else ">"
-        self.label(symbol, rect.center, self.medium, CLOSED_COLOR if solid else TEXT, center=True)
-
-    def draw_result(self, result: Result) -> None:
-        self.screen.blit(self.shade, (0, 0))
-        won = result is Result.WON
-        title = "Victoria" if won else "Tiempo agotado"
-        detail = "Alcanzaste la salida con ambos consensos vigentes." if won else f"La partida terminó al cumplirse los {DURATION} segundos."
-        self.label(title, (480, 226), self.large, OPEN_COLOR if won else CLOSED_COLOR, center=True)
-        self.label(detail, (480, 268), self.medium, center=True)
-        self.label("R  Volver a jugar     Esc  Salir", (480, 310), self.small, center=True)
+        self.label(line, (x, y), font, color)
 
     def label(self, text, position, font, color=TEXT, *, center=False, right=False) -> None:
         surface = font.render(text, True, color)
@@ -331,14 +492,16 @@ class View:
 
 
 def run() -> None:
+    pygame.mixer.pre_init(44100, -16, 1, 512)
     pygame.init()
     try:
         screen = pygame.display.set_mode(WINDOW_SIZE)
-        pygame.display.set_caption("Credentia — E05")
+        pygame.display.set_caption(TITLE)
         pygame.key.set_repeat()
         frame_clock = pygame.time.Clock()
         view = View(screen)
-        world = World()
+        world: World | None = None
+        page = 0
 
         while True:
             dt = frame_clock.tick(60) / 1000
@@ -347,17 +510,45 @@ def run() -> None:
                     return
                 if event.type != pygame.KEYDOWN:
                     continue
-                if event.key == pygame.K_ESCAPE:
-                    if world.dialogue_npc is None:
+                if event.key == pygame.K_m:
+                    view.feedback.sound.toggle()
+                    continue
+                if world is None:
+                    if event.key == pygame.K_ESCAPE:
                         return
-                    world.close_dialogue()
+                    if event.key == pygame.K_LEFT:
+                        page = max(0, page - 1)
+                    elif event.key == pygame.K_s:
+                        world = World()
+                        dt = 0.0
+                    elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
+                        if page < len(INTRO_TITLES) - 1:
+                            page += 1
+                        else:
+                            world = World()
+                            dt = 0.0
+                    continue
+                if world.withdrawal_pending and event.key != pygame.K_r:
+                    if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                        world.resolve_withdrawal(confirm=True)
+                    elif event.key == pygame.K_ESCAPE:
+                        world.resolve_withdrawal(confirm=False)
+                    continue
+                if event.key == pygame.K_ESCAPE:
+                    if world.journal_open:
+                        world.toggle_journal()
+                    elif world.dialogue_npc is not None:
+                        world.close_dialogue()
+                    else:
+                        return
                 elif event.key == pygame.K_r:
                     world.reset()
-                    view.gate_opacity = 1.0
-                    view.bridge_extension = 0.0
+                    view.reset_animation()
                     dt = 0.0
                 elif event.key == pygame.K_e:
                     world.interact()
+                elif event.key == pygame.K_j:
+                    world.toggle_journal()
                 elif event.key == pygame.K_F3:
                     view.show_observation_radius = not view.show_observation_radius
                 elif event.key == pygame.K_TAB:
@@ -369,10 +560,14 @@ def run() -> None:
                     if index < len(actions):
                         world.choose_action(actions[index])
 
-            world.update(movement_direction(pygame.key.get_pressed()), dt)
-            if world.result is Result.PLAYING:
-                view.animate_transformations(world, dt)
-            view.draw(world)
+            if world is None:
+                view.draw_menu(page)
+            else:
+                world.update(movement_direction(pygame.key.get_pressed()), dt)
+                view.feedback.update(world.take_feedback(), dt)
+                if world.result is Result.PLAYING:
+                    view.animate_transformations(world, dt)
+                view.draw(world)
             pygame.display.flip()
     finally:
         pygame.quit()

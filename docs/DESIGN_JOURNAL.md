@@ -37,3 +37,39 @@ La hipótesis es que el orden de las acciones cobra importancia si abrir el paso
 La línea y la articulación se dibujan con primitivas de Pygame. El extremo de la palanca interpola su posición con el progreso de cierre de la barrera, que conserva su composición alfa. El color y el texto de disponibilidad cambian con el estado físico efectivo. Los rótulos «Paso P1» y «Pasarela P2» se colocan sobre sus respectivos obstáculos.
 
 Dos decisiones restan peso al coste de la palanca. Activarla temprano evita la maniobra de cerrar y reabrir el paso. La ruta con inspección independiente para B y una demostración de carga para D gana sin activar la palanca. Estas alternativas siguen disponibles. Se verificó que las rutas son resolubles y queda pendiente observar si el jugador considera que ofrecen decisiones distintas.
+
+## E06 · Realidad fragmentada
+
+El autor eligió la alternativa B y aprobó unas ruinas metafísicas suspendidas sobre el vacío, vistas desde arriba. La introducción usa el proverbio para explicar la ley de tres apoyos. Las denominaciones de los cinco personajes y los diálogos dan voz a perspectivas ya presentes en las reglas. El título y la identidad visual son provisionales.
+
+Las losas desaturadas se generan una vez con una semilla fija. El Paso combina fragmentos de piedra con relleno alfa suavizado. Las dos mitades de la Pasarela se extienden geométricamente sobre el vacío. La máquina ancestral conserva el enlace con el muro. El turquesa señala los consensos vigentes, el dorado la duda y el violeta la memoria. El dibujo usa las dimensiones del mundo y los elementos visuales carecen de colisión propia.
+
+El diario consulta el inventario, las demostraciones y los recuerdos existentes. Las pestañas conservan el último tema elegido y el plano orienta una vez hacia Pasarela. La intención es reducir la desorientación observada en E03. Sigue pendiente comprobarlo con jugadores.
+
+Para E07 quedan los sprites detallados, la iluminación, las partículas avanzadas, las curvas de Bézier y las animaciones complejas. Se registra como posibilidad futura un tigre espectral vinculado al proverbio original, sin incorporarlo a E06.
+
+## E06-R · Dos creencias visibles
+
+El autor terminó E06 en 81 segundos. La principal dificultad fue reconocer que **Tab** cambia la creencia que se defiende, y observó superposiciones cerca del artesano, la máquina y los soportes. Se explicaron los dos objetivos en el menú y se reforzó la selección activa en los diálogos y al descubrir el plano. Los iconos del escenario muestran aceptación, duda o rechazo por separado. Se ajustaron los rótulos con la fuente real y se comprobaron a 960 × 540. Queda pendiente una nueva partida para evaluar si las pistas bastan sin explicación previa.
+
+## E06-R2 · Un puente, un sello y un destino desconocido
+
+La introducción se divide en cuatro fichas para presentar el despertar, la regla de los tres apoyos, el orden de los dos obstáculos y los controles. La victoria plantea si el jugador descubrió la realidad al otro lado del portal o ayudó a crearla.
+
+El Puente del Olvido usa tablas, soportes y cadenas dibujados con primitivas. El Sello de las Certezas conserva una plataforma visible y usa dos hojas con un sello geométrico original. Cada obstáculo muestra de inmediato si es transitable y la interpolación acompaña el movimiento. En el Portal del Velo, las elipses concéntricas producen un gradiente y una onda sinusoidal modula el pulso. Son recursos provisionales, independientes de las colisiones y del temporizador.
+
+El plano y la prueba de carga ahora se refieren a los soportes y al contrapeso del portón. Las condiciones para persuadir, observar y recuperar apoyos se conservan. Queda por probar si los jugadores distinguen los obstáculos y entienden el orden de los objetivos después de leer u omitir las fichas.
+
+## E06-R3 · Prever qué ocurre al retirar un apoyo
+
+Los nombres de los objetos se unificaron entre el escenario, el diálogo y el diario. Los indicadores de cada personaje conservan sus dos iconos y distinguen aceptación (`#4ADE80`, +), duda (`#E18A91`, ?) y rechazo (`#F05260`, −). El HUD muestra el total de apoyos y el mínimo, aparte de la transitabilidad efectiva.
+
+Retirar un apoyo abre una confirmación con el total actual, el nuevo total y la consecuencia prevista. Con cuatro apoyos, retirar uno mantiene la transformación. Con tres, retirar uno pierde el consenso y el obstáculo recupera su estado bloqueado cuando se despeja. **Enter** aplica la acción existente y **Esc** conserva el apoyo. La cuarta ficha advierte de este efecto. Queda por observar si la confirmación ayuda al jugador a anticipar el cierre durante una partida.
+
+## E07-A · Señales de apoyo y consenso
+
+El mundo compara las creencias antes y después de cada acción y registra únicamente cambios efectivos. Se comprueban las dos proposiciones porque mostrar el Plano del templo puede sumar un apoyo al Portón y restarlo al Puente. El aviso de pérdida consulta el estado físico durante la presentación para distinguir un cierre inmediato de uno diferido.
+
+El borde usa franjas con `SRCALPHA`. La opacidad espacial se reduce con el cuadrado de la distancia restante al centro de la banda. Una envolvente temporal suavizada con `smoothstep` controla la intensidad y el delta de tiempo controla el desplazamiento de las etiquetas y las seis partículas. Se conserva una sola intensidad de borde por fotograma. El HUD y el panel mantienen sus textos por encima del efecto.
+
+Las señales sonoras son originales y se generan una vez como PCM de 16 bits. Cada nota suma sinusoides en la frecuencia fundamental y parciales ligeramente desviados, con ataque lineal, decaimiento exponencial y salida hasta cero. El apoyo dura 0,52 s y el consenso asciende durante 1,22 s. Hay señales distintas para hallazgo, pérdida y victoria. El canal único da prioridad al consenso sobre el apoyo cuando coinciden. **M** permite silenciarlo. Queda pendiente evaluar con jugadores si estas señales facilitan el aprendizaje.
