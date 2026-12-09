@@ -77,6 +77,10 @@ class World:
         return self.accepting(proposition) >= CONSENSUS_THRESHOLD
 
     @property
+    def mechanism_available(self) -> bool:
+        return self.gate_solid
+
+    @property
     def time_left(self) -> float:
         now = self.finished_at if self.finished_at is not None else self.clock()
         return max(0.0, DURATION - (now - self.started_at))
@@ -123,8 +127,11 @@ class World:
             self.persuasion.has_evidence = True
             self.notice = f"Recogiste el {EVIDENCE_NAME.lower()}. Llévaselo a B."
         elif target is MECHANISM:
-            self.persuasion.mechanism_active = True
-            self.notice = "El mecanismo reveló una señal hacia el paso. Habla con D."
+            if not self.mechanism_available:
+                self.notice = "El Paso P1 debe cerrarse por completo para liberar el mecanismo."
+            else:
+                self.persuasion.mechanism_active = True
+                self.notice = "Demostración registrada. Muéstrasela a D aunque el paso se abra."
         elif target is PLAN:
             self.persuasion.has_plan = True
             self.notice = "Recogiste el plano actualizado de los anclajes."

@@ -162,9 +162,10 @@ def test_plan_leaves_b_p1_rejection_unchanged_without_prior_fragment_support(wor
 
 
 def test_c_requires_a_and_d_to_accept_the_selected_proposition(world):
-    fragment_route(world)
     use_object(world, MECHANISM)
+    fragment_route(world)
     act(world, "D", Action.SHOW_DEMONSTRATION)
+    assert npc(world, "D").beliefs[P1] is Belief.ACCEPT
     explore_and_return(world)
     act(world, "A", Action.ANALYZE_SUPPORTS, proposition=P2)
     assert "de D" in act(world, "C", Action.ASK_SUPPORT, proposition=P2)
@@ -203,6 +204,7 @@ def test_complete_strategies_reach_exit_before_deadline(world, secure_before_rev
     assert world.consensus(P1) is secure_before_review
 
     if secure_before_review:
+        assert not world.mechanism_available and not world.persuasion.mechanism_active
         act(world, "D", Action.SHOW_LOAD_TEST, (392, 320), proposition=P2)
         act(world, "E", Action.TALK, proposition=P2)
         p2_supporters = "BDE"
@@ -222,6 +224,8 @@ def test_complete_strategies_reach_exit_before_deadline(world, secure_before_rev
     walk(world, *EXIT.center)
     assert world.player.box.overlaps(EXIT) and world.result is Result.WON
     assert 0 < world.time_left < DURATION
+    if secure_before_review:
+        assert not world.persuasion.mechanism_active
 
 
 def test_d_can_restore_p1_from_far_side_after_closure_in_the_passage(world):
@@ -241,8 +245,8 @@ def test_d_can_restore_p1_from_far_side_after_closure_in_the_passage(world):
 
 
 def test_reset_clears_both_memories_justification_evidence_and_transformations(world):
-    fragment_route(world)
     use_object(world, MECHANISM)
+    fragment_route(world)
     explore_and_return(world)
     act(world, "B", Action.REPORT_PASS_INSPECTION)
     act(world, "B", Action.SHOW_PLAN, proposition=P2)
@@ -251,6 +255,7 @@ def test_reset_clears_both_memories_justification_evidence_and_transformations(w
     assert not world.gate_solid and not world.bridge_solid
     assert world.persuasion.b_pass_basis is PassBasis.INSPECTION and world.persuasion.b_reviewed_plan
     assert world.persuasion.witnessed_at is not None and world.persuasion.witnessed_load_at is not None
+    assert world.persuasion.mechanism_active
     world.interact()
     world.select_proposition(P2)
     world.reset()

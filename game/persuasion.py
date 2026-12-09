@@ -33,7 +33,7 @@ PROFILES = {
     "A": ("Analítico", Action.ARGUE, "Si el muro oculta un paso, su estructura debería dar alguna pista."),
     "B": ("Empírico", Action.SHOW_EVIDENCE, "Busca una pieza en la zona de exploración, al noroeste."),
     "C": ("Social", Action.ASK_SUPPORT, "Escucharé la propuesta si A y D la respaldan. Pídemelo cuando estén de acuerdo."),
-    "D": ("Pragmático", Action.SHOW_DEMONSTRATION, "Activa el mecanismo al sur y vuelve a mostrarme qué revela."),
+    "D": ("Pragmático", Action.SHOW_DEMONSTRATION, "Activa el mecanismo al sur y muéstrame la señal. Al abrirse el Paso P1, el muro bloquea la palanca."),
     "E": ("Observador", None, "Pídeme que mire el paso cuando vayas a cruzar o muéstrale a B el fragmento desde mi lado."),
 }
 
@@ -121,7 +121,7 @@ class Persuasion:
                 self.b_pass_basis = PassBasis.FRAGMENT
             return self._accept(npc, proposition, "El desgaste de este fragmento coincide con el umbral. Acepto que hay un paso.")
         if not self.mechanism_active:
-            return "Primero activa el mecanismo al sur. Así veremos qué señala."
+            return "Primero activa el mecanismo al sur. La palanca se libera cuando el Paso P1 está cerrado."
         return self._accept(npc, proposition, "La señal del mecanismo termina justo en la barrera. Ahora sí respaldo la propuesta.")
 
     def _respond_p2(

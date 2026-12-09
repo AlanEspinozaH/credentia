@@ -79,8 +79,10 @@ class View:
         self.label("SALIDA", EXIT.center, self.small, OPEN_COLOR, center=True)
         self.draw_gate(world.gate_solid)
         self.draw_bridge(world.bridge_solid)
+        self.label("Paso P1", (GATE.center[0], GATE.top - 14), self.small, TEXT, center=True)
+        self.label("Pasarela P2", (BRIDGE.center[0], BRIDGE.top - 14), self.small, TEXT, center=True)
         if world.persuasion.watching_pass:
-            self.label("E mira el paso (P1)", (GATE.center[0], GATE.top - 14), self.small, CLUE_COLOR, center=True)
+            self.label("E mira el paso", (GATE.center[0], GATE.top - 34), self.small, CLUE_COLOR, center=True)
         self.label("RECINTO INICIAL", (32, 106), self.small, MUTED)
         self.label("ZONA INTERMEDIA", (510, 106), self.small, MUTED)
         self.label("ZONA FINAL", (802, 106), self.small, MUTED)
@@ -107,7 +109,12 @@ class View:
         elif nearby is EVIDENCE:
             prompt = "E  Recoger fragmento"
         elif nearby is MECHANISM:
-            prompt = "E  Revisar mecanismo" if world.persuasion.mechanism_active else "E  Activar mecanismo"
+            if not world.mechanism_available:
+                prompt = "E  Revisar bloqueo"
+            elif world.persuasion.mechanism_active:
+                prompt = "E  Revisar demostración"
+            else:
+                prompt = "E  Activar mecanismo"
         elif nearby is PLAN:
             prompt = "E  Recoger plano"
         elif nearby is INSPECTION:
@@ -120,6 +127,8 @@ class View:
             self.label(prompt, (940, 491), self.medium, right=True)
         if world.notice:
             self.label(world.notice, (20, 520), self.small, CLUE_COLOR)
+        elif nearby is MECHANISM and world.mechanism_available:
+            self.label("Al abrirse el Paso P1, el muro bloquea la palanca.", (20, 520), self.small, CLUE_COLOR)
         if observed:
             self.label(observed, (940, 520), self.small, OPEN_COLOR, right=True)
         if world.dialogue_npc is not None:
@@ -128,7 +137,7 @@ class View:
             self.draw_result(world.result)
 
     def draw_hud(self, world: World) -> None:
-        self.label("CREDENTIA / E04", (20, 14), self.medium)
+        self.label("CREDENTIA / E05", (20, 14), self.medium)
         if not world.consensus(Proposition.P1):
             objective = "Consigue tres apoyos para abrir el paso."
         elif not world.persuasion.inspected_bridge:
@@ -173,15 +182,7 @@ class View:
             pygame.draw.polygon(self.screen, CLUE_COLOR, ((x, y - 12), (x + 10, y), (x, y + 12), (x - 10, y)))
             self.label("Exploración", (x, y + 28), self.small, CLUE_COLOR, center=True)
 
-        x, y = MECHANISM.position
-        color = OPEN_COLOR if world.persuasion.mechanism_active else MUTED
-        if world.persuasion.mechanism_active:
-            pygame.draw.line(self.screen, color, (x, y), (GATE.left - 12, GATE.center[1]), 2)
-        pygame.draw.rect(self.screen, FLOOR, (x - 15, y - 15, 30, 30), border_radius=5)
-        pygame.draw.rect(self.screen, color, (x - 15, y - 15, 30, 30), width=2, border_radius=5)
-        marker = "+" if world.persuasion.mechanism_active else "o"
-        self.label(marker, (x, y), self.medium, color, center=True)
-        self.label("Mecanismo", (x, y + 30), self.small, color, center=True)
+        self.draw_mechanism(world)
 
         for target, symbol, color in (
             (PLAN, "=", CLUE_COLOR),
@@ -197,6 +198,28 @@ class View:
 
         if isinstance(nearby, Landmark):
             pygame.draw.circle(self.screen, TEXT, nearby.position, 23, width=2)
+
+    def draw_mechanism(self, world: World) -> None:
+        x, y = MECHANISM.position
+        available = world.mechanism_available
+        color = OPEN_COLOR if available else CLOSED_COLOR
+        joint = (GATE.left + 5, GATE.bottom + 24)
+        pygame.draw.lines(self.screen, color, False, ((x, y), (x, joint[1]), joint), 3)
+        pygame.draw.circle(self.screen, color, joint, 4)
+        if world.persuasion.mechanism_active:
+            pygame.draw.line(self.screen, CLUE_COLOR, (x, y), (GATE.left - 12, GATE.center[1]), 2)
+
+        base = (x - 15, y - 15, 30, 30)
+        pygame.draw.rect(self.screen, FLOOR, base, border_radius=5)
+        pygame.draw.rect(self.screen, color, base, width=2, border_radius=5)
+        lever_tip = (round(x + 8 - 16 * self.gate_opacity), y - 7)
+        pygame.draw.line(self.screen, color, (x, y + 7), lever_tip, 3)
+        pygame.draw.circle(self.screen, color, lever_tip, 3)
+        status = "Disponible" if available else "Bloqueado por el Paso P1"
+        self.label("Mecanismo", (x, y + 27), self.small, TEXT, center=True)
+        self.label(status, (x, y + 44), self.small, color, center=True)
+        if world.persuasion.mechanism_active:
+            self.label("+ Demostración registrada", (x, y + 61), self.small, CLUE_COLOR, center=True)
 
     def draw_observation(self, world: World) -> str | None:
         observations = (
@@ -311,7 +334,7 @@ def run() -> None:
     pygame.init()
     try:
         screen = pygame.display.set_mode(WINDOW_SIZE)
-        pygame.display.set_caption("Credentia — E04")
+        pygame.display.set_caption("Credentia — E05")
         pygame.key.set_repeat()
         frame_clock = pygame.time.Clock()
         view = View(screen)

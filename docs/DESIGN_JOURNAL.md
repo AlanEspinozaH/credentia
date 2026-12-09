@@ -29,3 +29,11 @@ El jugador no identificó inicialmente qué obstáculo correspondía a P1. La in
 La hipótesis es que una transformación ya materializada puede dar a un testigo una razón para sostenerla. E mira la abertura cuando el jugador se lo pide y conserva un solo recuerdo del primer cruce válido. La conversación posterior permite añadir su apoyo antes o después de que B revise P1. Los cinco NPCs conservan sus posiciones y el radio de 125 píxeles sigue rigiendo las observaciones del fragmento y la demostración de carga.
 
 El aviso junto a la abertura indica que E está mirando. Tras el cruce se reutiliza el pulso de 2,5 segundos con radio interpolado y opacidad decreciente por composición alfa, junto con el mensaje de confirmación. Queda por observar si alguien descubre y usa esa invitación durante una partida.
+
+## E05 · El paso abierto bloquea la palanca
+
+La hipótesis es que el orden de las acciones cobra importancia si abrir el paso limita una interacción. Se eligió un enlace mecánico entre el muro y la palanca, con una sola regla de disponibilidad basada en el cierre físico. La demostración queda registrada. Así es posible anticipar el bloqueo o volver al recinto inicial y cerrar el paso voluntariamente antes de accionar la palanca.
+
+La línea y la articulación se dibujan con primitivas de Pygame. El extremo de la palanca interpola su posición con el progreso de cierre de la barrera, que conserva su composición alfa. El color y el texto de disponibilidad cambian con el estado físico efectivo. Los rótulos «Paso P1» y «Pasarela P2» se colocan sobre sus respectivos obstáculos.
+
+Dos decisiones restan peso al coste de la palanca. Activarla temprano evita la maniobra de cerrar y reabrir el paso. La ruta con inspección independiente para B y una demostración de carga para D gana sin activar la palanca. Estas alternativas siguen disponibles. Se verificó que las rutas son resolubles y queda pendiente observar si el jugador considera que ofrecen decisiones distintas.

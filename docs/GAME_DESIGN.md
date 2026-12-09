@@ -1,4 +1,4 @@
-# Reglas provisionales de E04
+# Reglas provisionales de E05
 
 El jugador empieza en el recinto inicial con los cinco NPCs, el fragmento original y el mecanismo de E02. El paso lleva a la zona intermedia, donde están el plano actualizado, los soportes que se pueden inspeccionar y la prueba de carga. La pasarela comunica esta zona con la salida.
 
@@ -6,6 +6,8 @@ El jugador empieza en el recinto inicial con los cinco NPCs, el fragmento origin
 | --- | --- | --- |
 | P1 · «Existe un paso transitable» | B rechaza, los demás dudan | Se abre el paso |
 | P2 · «La pasarela es estable» | Todos dudan | La pasarela se vuelve transitable |
+
+El muro acciona un enlace con la palanca al sur. La palanca está disponible cuando el Paso P1 está físicamente cerrado, incluso si P2 tiene consenso. Con P1 abierto o en cierre diferido, pulsar **E** junto al mecanismo explica el bloqueo y deja intacta la demostración. El cierre seguro vuelve a liberar la palanca sin consumir recuerdos ni evidencias. Una activación previa queda registrada hasta reiniciar y D la acepta como razón para P1 si el jugador se la señala en diálogo.
 
 - Cada NPC mantiene una creencia por proposición. **E** abre el panel y **Tab** cambia el tema. El movimiento se detiene durante el diálogo y el reloj sigue corriendo. La zona de salida exige ambos consensos vigentes y tiempo disponible. Al llegar a 270 segundos prevalece la derrota.
 - Si un apoyo se retira, se recalcula el consenso de inmediato. El paso o la pasarela siguen transitables mientras el jugador ocupa la transformación pendiente de cierre. La interfaz señala por separado el consenso, el estado físico y la transición visual.
