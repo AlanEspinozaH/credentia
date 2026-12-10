@@ -15,6 +15,7 @@ from game.ruins import (
     TEXT, WALL, Ruins, diamond,
     drawbridge_symbol, screen_rect, seal_symbol,
 )
+from game.scenery import Scenery
 from game.seal import SealView
 from game.world import (
     BOUNDS, BRIDGE, DURATION, EVIDENCE, EXIT, GATE, INSPECTION, LOAD_TEST, MECHANISM,
@@ -53,7 +54,7 @@ class View:
         self.tab_font = pygame.font.Font(None, 19)
         self.medium = pygame.font.Font(None, 27)
         self.large = pygame.font.Font(None, 40)
-        self.ruins = Ruins(WINDOW_SIZE)
+        self.scenery = Scenery(WINDOW_SIZE)
         self.bridge = BridgeView(screen_rect(GATE))
         self.bridge_walls = tuple(screen_rect(wall) for wall in WALLS if wall.left == GATE.left)
         self.seal = SealView(screen_rect(BRIDGE))
@@ -85,29 +86,23 @@ class View:
         self.portal.update(dt, world.consensus(Proposition.P1) and world.consensus(Proposition.P2))
 
     def draw(self, world: World) -> None:
-        self.screen.blit(self.ruins.terrain, (0, 0))
+        terrain = self.scenery.terrain
+        self.screen.blit(terrain, (0, 0))
         self.bridge.draw(self.screen)
-        # Las piedras pasan por detrás de los dos tramos de muro de P1.
+        # Restaurar las caras opacas de P1 por delante de las piedras orbitales.
         for wall in self.bridge_walls:
-            self.screen.blit(self.ruins.terrain, wall, wall)
+            self.screen.blit(terrain, wall, wall)
         self.seal.draw(self.screen)
         self.portal.draw(self.screen)
-        portal_color = OPEN_COLOR if self.portal.active else MEMORY_COLOR
-        self.map_caption("Portal del Velo", (EXIT.center[0], EXIT.bottom + 16), portal_color)
-        self.label("Recinto del olvido", (34, 107), self.tab_font, MUTED)
-        self.label("Templo de las certezas", (512, 107), self.tab_font, MUTED)
-        self.label("Horizonte desconocido", (928, 107), self.tab_font, MUTED, right=True)
-        for topic, box in ((Proposition.P1, GATE), (Proposition.P2, BRIDGE)):
-            self.map_caption(topic.title, (round(box.center[0]), box.top - 16), CLUE_COLOR)
-        if world.persuasion.watching_pass:
-            self.label("El testigo mira el puente", (GATE.center[0], GATE.top - 39), self.small, MEMORY_COLOR, center=True)
 
         can_interact = world.result is Result.PLAYING and world.dialogue_npc is None and not world.journal_open
         nearby = world.nearby_target() if can_interact else None
         self.draw_landmarks(world, nearby)
         observed = self.draw_observation(world)
         self.draw_characters(world, nearby)
+        self.screen.blit(self.scenery.foreground, (0, 0))
         self.feedback.draw_edges(self.screen)
+        self.draw_map_labels(world)
         for npc in world.npcs:
             self.draw_npc_labels(npc)
         self.draw_hud(world)
@@ -118,6 +113,17 @@ class View:
             self.draw_journal(world)
         if world.result is not Result.PLAYING:
             self.draw_result(world)
+
+    def draw_map_labels(self, world: World) -> None:
+        portal_color = OPEN_COLOR if self.portal.active else MEMORY_COLOR
+        self.tag_label("Portal del Velo", (EXIT.center[0], EXIT.bottom + 14), self.small, portal_color, center=True)
+        self.tag_label("Recinto del olvido", (34, 107), self.small, MUTED)
+        self.tag_label("Templo de las certezas", (512, 107), self.small, MUTED)
+        self.tag_label("Horizonte desconocido", (928, 107), self.small, MUTED, right=True)
+        for topic, box in ((Proposition.P1, GATE), (Proposition.P2, BRIDGE)):
+            self.map_caption(topic.title, (round(box.center[0]), box.top - 16), CLUE_COLOR)
+        if world.persuasion.watching_pass:
+            self.tag_label("El testigo mira el puente", (GATE.center[0], GATE.top - 39), self.small, MEMORY_COLOR, center=True)
 
     def draw_characters(self, world: World, nearby: NPC | Landmark | None) -> None:
         positions = {npc.identifier: npc.position for npc in world.npcs}
@@ -214,36 +220,27 @@ class View:
         if not world.persuasion.has_evidence:
             diamond(self.screen, CLUE_COLOR, (x, y), 11, 14)
             diamond(self.screen, STONE, (x, y - 1), 4, 6, 1)
-            self.map_caption("Vestigio", (x, y + 25), CLUE_COLOR)
+            self.tag_label("Vestigio", (x, y + 25), self.small, CLUE_COLOR, center=True)
 
         self.draw_mechanism(world)
 
-        for target, title, color in (
-            (PLAN, "Plano", CLUE_COLOR),
-            (INSPECTION, "Soportes", OPEN_COLOR if world.persuasion.inspected_bridge else CLUE_COLOR),
-            (LOAD_TEST, "Contrapeso", OPEN_COLOR if world.persuasion.load_test_done else CLUE_COLOR),
+        for target, symbol, title, color in (
+            (PLAN, "=", "Plano", CLUE_COLOR),
+            (INSPECTION, "?", "Soportes", OPEN_COLOR if world.persuasion.inspected_bridge else CLUE_COLOR),
+            (LOAD_TEST, "+", "Contrapeso", OPEN_COLOR if world.persuasion.load_test_done else CLUE_COLOR),
         ):
             if target is PLAN and world.persuasion.has_plan:
                 continue
             x, y = target.position
-            plaque = pygame.Rect(0, 0, 31, 30)
-            plaque.center = target.position
-            pygame.draw.rect(self.screen, BACKGROUND, plaque, border_radius=6)
-            pygame.draw.rect(self.screen, color, plaque, width=1, border_radius=6)
-            if target is PLAN:
-                pygame.draw.polygon(self.screen, color, ((x - 6, y - 9), (x + 2, y - 9), (x + 6, y - 5),
-                                                         (x + 6, y + 9), (x - 6, y + 9)), width=1)
-                for dy in (-2, 2, 5):
-                    pygame.draw.line(self.screen, color, (x - 3, y + dy), (x + 3, y + dy))
-            elif target is INSPECTION:
-                pygame.draw.line(self.screen, color, (x - 9, y + 7), (x + 9, y + 7), width=2)
-                pygame.draw.lines(self.screen, color, False, ((x - 8, y + 6), (x, y - 7), (x + 8, y + 6)), width=2)
-                pygame.draw.line(self.screen, color, (x, y - 7), (x, y + 6))
+            diamond(self.screen, STONE, (x, y), 15, 17)
+            diamond(self.screen, color, (x, y), 15, 17, 2)
+            self.label(symbol, (x, y), self.medium, color, center=True)
+            if target is INSPECTION:
+                self.tag_label(title, (x - 23, y - 7), self.small, color, right=True)
+            elif target is PLAN:
+                self.tag_label(title, (x, y + 21), self.small, color, center=True)
             else:
-                pygame.draw.circle(self.screen, color, (x, y - 6), 3, width=1)
-                pygame.draw.polygon(self.screen, color, ((x - 4, y - 2), (x + 4, y - 2),
-                                                         (x + 8, y + 8), (x - 8, y + 8)))
-            self.map_caption(title, (x, y + 25), color)
+                self.tag_label(title, (x, y + 25), self.small, color, center=True)
 
         if isinstance(nearby, Landmark):
             pygame.draw.circle(self.screen, TEXT, nearby.position, 23, width=1)
@@ -260,7 +257,7 @@ class View:
         available = world.mechanism_available
         color = OPEN_COLOR if available else CLOSED_COLOR
         recorded = world.persuasion.mechanism_active
-        self.ruins.draw_machine(self.screen, color, recorded, self.bridge_raise)
+        Ruins.draw_machine(self.screen, color, recorded, self.bridge_raise)
         self.map_caption("Máquina", (x, y + 27), MUTED)
         status = "+" if available else "×"
         self.map_caption(status, (x + 25, y - 10), color)
@@ -432,7 +429,7 @@ class View:
         self.label("J / Esc  Cerrar    ·    El tiempo sigue corriendo", (232, 451), self.tab_font, MUTED)
 
     def draw_menu(self, page: int) -> None:
-        self.screen.blit(self.ruins.terrain, (0, 0))
+        self.screen.blit(self.scenery.terrain, (0, 0))
         self.screen.blit(self.shade, (0, 0))
         self.label(TITLE, (52, 29), self.medium, CLUE_COLOR)
         self.label("F11  Pantalla completa", (620, 31), self.small, MUTED, right=True)
@@ -452,7 +449,8 @@ class View:
                            (82, 182), self.medium, 365)
             self.label("«Tres personas hacen un tigre»", (82, 332), self.medium, CLUE_COLOR)
         elif page == 2:
-            self.paragraph("Primero baja el puente. Después abre el portón del templo.", (82, 182), self.medium, 365)
+            self.paragraph("Primero baja el puente. Después abre el portón del templo.",
+                           (82, 182), self.medium, 365)
             self.label("Puente", (695, 151), self.medium, CLUE_COLOR, center=True)
             self.label("Portón", (695, 293), self.medium, CLUE_COLOR, center=True)
         else:
@@ -534,6 +532,20 @@ class View:
         else:
             rect.topleft = position
         self.screen.blit(surface, rect)
+
+    def tag_label(self, text, position, font, color=TEXT, *, center=False, right=False) -> None:
+        surface = font.render(text, True, color)
+        rect = surface.get_rect()
+        if center:
+            rect.center = position
+        elif right:
+            rect.topright = position
+        else:
+            rect.topleft = position
+        pill = rect.inflate(10, 4)
+        pygame.draw.rect(self.screen, BACKGROUND, pill, border_radius=4)
+        pygame.draw.rect(self.screen, STONE, pill, width=1, border_radius=4)
+        self.label(text, position, font, color, center=center, right=right)
 
 
 def run() -> None:

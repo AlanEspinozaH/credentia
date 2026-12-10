@@ -155,8 +155,9 @@ def test_machine_marker_tracks_physical_state_during_lever_animation(scene):
 def test_orbiting_stones_pass_behind_the_wall(scene):
     world, view = scene
     point = (view.bridge.gate.centerx, view.bridge.gate.top - 29)
-    isolated = view.ruins.terrain.copy()
+    terrain = view.scenery.terrain
+    isolated = terrain.copy()
     view.bridge.draw(isolated)
-    assert isolated.get_at(point) != view.ruins.terrain.get_at(point)
+    assert isolated.get_at(point) != terrain.get_at(point)
     frame(world, view)
-    assert view.screen.get_at(point) == view.ruins.terrain.get_at(point)
+    assert view.screen.get_at(point) == terrain.get_at(point)

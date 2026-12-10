@@ -69,7 +69,13 @@ La máquina conserva el conector al puente y la interpolación de su palanca. El
 
 En la preview del Sello, **0–5** fija los apoyos y **Espacio** ocupa o despeja el paso. En la preview del Portal, **1** y **2** alternan cada consenso. Ambas ofrecen **R** para reiniciar, **Esc** para salir y vistas de 1× y 3×. La vista principal actualiza las tres estructuras después de `World.update` y antes de presentarlas. Con el desenlace visible, sincroniza la disponibilidad con `dt = 0`.
 
-La comparación aislada de E07-C reutiliza el santuario concéntrico de `Scenery.terrain` y coloca el primer plano de `Scenery.foreground` sobre la escena compuesta. El marco nuevo cabe dentro del santuario, que conserva sus tonos ambientales. Quedan por evaluar con Maurizio la lectura del anillo ambiental turquesa cuando el Portal está latente y la integración de las capas con el resto de la partida. [Guía de arte](ART_DIRECTION.md)
+### Composición final de E07-C con las estructuras
+
+`View` crea un `Scenery` de 960 × 540 al inicializarse. Su terreno precalculado contiene el vacío, las plataformas, los caminos dorados, los muros, los altares y la iluminación. La partida dibuja el Puente orbital sobre ese terreno y repone los dos rectángulos de muro de P1 desde la misma superficie. Las caras superiores, frontales y sus bordes están dentro de esos rectángulos. Las sombras que se proyectan fuera quedan en el plano del suelo y las piedras pueden pasar delante de ellas. El Sello y el Portal completan la capa de estructuras.
+
+Se dibujan después los vestigios y la máquina, las sombras de contacto, los efectos locales y los personajes por profundidad. `Scenery.foreground` aporta los remates de los muros junto al borde superior del mapa. Sus píxeles quedan fuera de las placas de vestigios y de los indicadores de los NPCs. Encima quedan el pulso de borde, las etiquetas de zonas y estructuras, las dos creencias de cada NPC y el HUD, los paneles y el desenlace. `tag_label` mantiene el fondo oscuro de Maurizio. Los altares siguen formando parte del terreno tras recoger un objeto y su glifo y nombre indican cuándo queda algo por encontrar.
+
+La comparación con `5ca1206` muestra el mismo estado de partida sobre el fondo anterior y el nuevo diorama. El anillo y el rombo exteriores pertenecen al santuario de Maurizio. La disponibilidad del Portal se distingue por el rombo interior, las ondas y el rótulo turquesa. Queda pendiente revisar el contraste en juego manual y en ventanas reducidas. [Guía de arte](ART_DIRECTION.md)
 
 ## Revisión
 
@@ -78,5 +84,7 @@ Se inspeccionaron la hoja de referencia y las capturas nativas de Windows a 960 
 Para E07-D2 se revisó una hoja de contacto de la partida con vídeo virtual de SDL a 960 × 540. Incluye el cruce, el cierre diferido, el desensamblaje y la relación visual con la máquina. Las 118 pruebas iniciales y las 126 de la integración pasaron. Las capturas y el MP4 están en `.pytest_cache/credentia-e07d2/`.
 
 Para E07-D4 y E07-E se revisaron las vistas 1× y 3×, el primer fotograma abierto, el cierre diferido, el Portal latente y activo y la escena conjunta. Las capturas guionadas con SDL, la hoja de coherencia y el MP4 están en `.pytest_cache/credentia-e07-seal-portal/`. Pasaron 141 pruebas con el Sello integrado y 145 con ambas estructuras. Queda pendiente la validación de legibilidad con jugadores.
+
+La integración conjunta pasó 147 pruebas. Las doce capturas de la partida, dos comparaciones con el fondo de `5ca1206` y el MP4 en `.pytest_cache/credentia-e07-complete/` muestran la órbita, el ensamblaje, la apertura del Sello, la activación del Portal, el diálogo con D y la victoria.
 
 Queda pendiente revisar con el autor la legibilidad de los accesorios a tamaño de juego, la cadencia de la marcha y las siluetas definitivas. Si dos personajes comparten posición, el sprite dibujado al final puede cubrir al otro. Esto se deriva del orden de profundidad y del solapamiento que ya permite el mundo.

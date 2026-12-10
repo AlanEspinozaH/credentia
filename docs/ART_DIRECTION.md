@@ -18,7 +18,7 @@ Lectura complementaria de `.art_reference/DIRECCION_ARTISTICA.md`, de las capas 
 
 | Función | Valores efectivos |
 | --- | --- |
-| Vacío y terreno | Fondo activo `#12111D`. El diorama de E07-C gradúa el abismo de `#090B14` a `#0F1522`. |
+| Vacío y terreno | E07-C gradúa el abismo de `#090B14` a `#0F1522`. Los paneles oscuros conservan `#12111D`. |
 | Piedra | Ladrillos `#646C78`, cara `#3E4454`, sombra `#1E2330`, arista `#939793`. El Sello y el marco del Portal parten de esos valores. |
 | Ambiente E07-C | Senda `#806C3E`, piedra del Horizonte `#34364A` y borde `#8A80B2`. |
 | Personajes y señales | Marfil del Viajero `#E5E7DC`. Aceptación `#4ADE80`, duda `#E18A91`, rechazo `#F05260`, consenso `#70E1CE`, hallazgo `#F0CB81`, memoria `#CAAAF6`. El cierre diferido comparte el ámbar `#DAB26F` del Puente. |
@@ -27,4 +27,6 @@ La luz aparente cae desde arriba a la izquierda. Una cara clara, una lateral osc
 
 ## Alcance y autoría
 
-La consigna académica, la geometría lógica, la silueta del Viajero y el material orbital existente son decisiones previas del proyecto. Los acabados del Sello, la forma del espejo y los brillos se presentan para revisión humana. Alan desarrolla las estructuras dinámicas E07-D y E07-E. Maurizio mantiene el escenario E07-C, incluidos suelo, profundidad, santuario, vegetación, columnas y arcos. La composición de prueba reutiliza el santuario de E07-C alrededor de `EXIT`. La adopción del escenario en la partida requiere coordinación.
+La consigna académica, la geometría lógica, la silueta del Viajero y el material orbital existente son decisiones previas del proyecto. Los acabados del Sello, la forma del espejo y los brillos se presentan para revisión humana. Alan desarrolla las estructuras dinámicas E07-D y E07-E. Maurizio aporta el suelo, la profundidad, los muros, la vegetación, los altares y el santuario de E07-C, junto con las etiquetas de contraste y los indicadores compactos integrados en la escena.
+
+En la partida, las caras azul grisáceas de las estructuras enlazan con la piedra del diorama, y las vetas doradas del suelo continúan hacia el carril del Sello. Los fondos oscuros de las etiquetas conservan la lectura entre texturas y halos. El círculo exterior turquesa pertenece a la arquitectura del santuario. El centro oscuro con rótulo violeta indica reposo y el rombo interior con rótulo turquesa indica disponibilidad. Queda pendiente valorar ese contraste en una partida manual con ventanas de distintos tamaños.

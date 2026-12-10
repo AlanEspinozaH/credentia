@@ -1,5 +1,19 @@
 # Estado del proyecto
 
+## Integración conjunta E07-C, E07-D y E07-E
+
+| Referencia al iniciar | Commit y procedencia |
+| --- | --- |
+| `integration/e07-complete` y `experiment/e07-seal-portal` | `5ca1206`, checkpoint de Alan con el Sello, el Portal y sus pruebas y previews. |
+| `integration/e07` | `f10fb63`, integración del Puente orbital de Alan. Incluye la base de E07-C de `0f49b1f` mediante `8e4d77e`. |
+| `origin/collab/maurizio-scenery` y `MERGE_HEAD` | `787f159`, con el diorama, las etiquetas de contraste de `2f77a0a` y los indicadores compactos restaurados por Maurizio. |
+
+La sesión comenzó con un merge abierto en `integration/e07-complete`. Git identificó un solo archivo en conflicto, `game/prototype.py`, y tres capturas de E07-C que ya estaban en el índice. Se conserva el merge abierto para revisión del autor.
+
+`View` utiliza el diorama de Maurizio en la introducción y en la partida, junto con las tres estructuras de Alan y su sincronización con `World`. Las etiquetas oscuras acompañan los altares, y los indicadores compactos conservan A–E y ambas proposiciones. Se reutiliza el dibujo de la máquina de `Ruins` y su conexión con P1. El Puente orbital reaplica los recortes de muro de `Scenery.terrain`. Las caras de esos muros 2.5D caben en los rectángulos existentes. [Composición gráfica](GRAPHICS.md)
+
+`tests/test_e06.py`, `PROJECT_STATUS.md`, `GRAPHICS.md` y `DESIGN_JOURNAL.md` llegaron sin conflictos abiertos. La prueba del bucle de E06 conserva la comprobación del Puente y ahora verifica el Sello y el Portal durante el reinicio, la derrota y la victoria. La prueba de oclusión usa píxeles del terreno activo. Las dos pruebas nuevas de E07-C cubren la convivencia de las estructuras, la reutilización de superficies y la separación del primer plano y la interfaz.
+
 ## Estado local al iniciar E07-D4 y E07-E
 
 | Dato | Valor |
@@ -38,7 +52,7 @@ E07-D1, publicado en `b7decb8`, proporciona la preview orbital independiente. E0
 
 E07-D4 integra tres glifos que cuentan hasta el umbral, un núcleo grabado y dos hojas de piedra para el Sello P2. El paso visual responde de inmediato a `bridge_solid`. El cierre diferido conserva el carril y presenta bordes ámbar discontinuos. E07-E integra el espejo elíptico del Portal del Velo, con reflejo latente y ondas turquesa cuando ambos consensos están vigentes. Las dos previews permiten reproducir las transiciones. [Dirección artística](ART_DIRECTION.md) · [Técnicas gráficas](GRAPHICS.md)
 
-E07-C conserva su preview independiente. La comparación con las nuevas estructuras compone `Scenery.terrain`, el Puente, el Sello, el Portal y `Scenery.foreground`. El anillo y el rombo exteriores del santuario pertenecen al escenario. Su color ambiental merece revisión conjunta durante la integración definitiva, especialmente con el espejo latente.
+E07-C está activo en `View` y conserva su preview independiente. Maurizio aporta el terreno, los abismos, los caminos, los muros, los altares y el santuario. El anillo y el rombo exteriores conservan su luz ambiental. El rombo turquesa del espejo interior y su rótulo distinguen el Portal activo.
 
 | Parte | Responsabilidad |
 | --- | --- |
@@ -47,11 +61,11 @@ E07-C conserva su preview independiente. La comparación con las nuevas estructu
 | `game/player.py` | Posición, cajas de colisión y movimiento por eje |
 | `game/persuasion.py` | Persuasión, justificación de B y recuerdos de E sin Pygame |
 | `game/world.py` | Reglas del mundo, selección de tema, confirmación de retirada y diario |
-| `game/ruins.py` | Escenario activo, máquina ancestral e ilustraciones de las estructuras para la introducción y la preview de E07-C |
+| `game/ruins.py` | Máquina ancestral, fondo histórico e ilustraciones de las estructuras para la introducción y la preview de E07-C |
 | `game/bridge.py` | Ladrillos orbitales, ensamblaje y representación del estado físico del Puente P1 |
 | `game/seal.py` | Sillería, glifos y representación del estado físico del Sello P2 |
 | `game/portal.py` | Marco ceremonial, espejo enmascarado y señal de ambos consensos |
-| `game/scenery.py` | Diorama E07-C y su preview independiente |
+| `game/scenery.py` | Terreno y primer plano activos de E07-C y su preview independiente |
 | `game/introduction.py` | Ilustraciones procedurales de las cuatro fichas |
 | `game/prototype.py` | Navegación, HUD, diálogo, diario, interpolaciones y desenlace |
 | `game/display.py` | Lienzo lógico, ventana SDL, ajuste a 16:9 y conversión de coordenadas |
@@ -69,6 +83,7 @@ E07-C conserva su preview independiente. La comparación con las nuevas estructu
 | `tests/test_display.py` | Ventana, área de dibujo, coordenadas y regresiones al cambiar de modo |
 | `tests/test_bridge.py` y `tests/test_bridge_integration.py` | Preview orbital e integración con la vista principal |
 | `tests/test_seal.py` y `tests/test_portal.py` | Estados, temporización, máscaras, cierre seguro e integración con SDL |
+| `tests/test_e07_scenery.py` | Determinismo, geometría, captura y composición de las cuatro contribuciones con SDL |
 
 ## Verificación
 
@@ -91,6 +106,8 @@ En E07-A se revisaron en Windows a 960 × 540 el apoyo con el diálogo abierto, 
 
 **E07-D4 y E07-E · 10 de diciembre de 2026.** El comando directo de Pytest encontró un error de permisos en `tmp_path` para la captura de E07-C. Las corridas completas usaron un directorio temporal nuevo en `.pytest_cache` con permisos heredados y ejecutaron todos los casos. Pasaron 131 pruebas en la base, 140 con la preview y el Sello aislado, 141 con E07-D4 integrado y 145 con E07-E integrado. `compileall` y `git diff --check` pasaron en ambas etapas integradas. Se revisaron capturas de SDL y se generó un MP4 sin pista de audio, una hoja 1×/3× y la comparación de escenarios en `.pytest_cache/credentia-e07-seal-portal/`. La captura del cierre diferido prepara al jugador dentro del Portón y ejecuta una retirada mediante el modelo. No se midieron FPS.
 
+**Integración conjunta · 10 de diciembre de 2026.** Pasaron 147 pruebas con vídeo virtual de SDL y un directorio temporal local con permisos heredados. El comando directo registró 146 aprobadas y un error de permisos en el `tmp_path` de la captura de E07-C. Pasó `compileall`. La partida guionada recorrió ambos consensos y terminó en victoria. Las doce capturas, la hoja de contacto, las comparaciones con `5ca1206` y el MP4 de las tres transformaciones están en `.pytest_cache/credentia-e07-complete/`.
+
 ## Validaciones pendientes
 
 Queda pendiente una partida con jugadores para comprobar si los pulsos y tonos ayudan a distinguir un apoyo individual del consenso y a anticipar un cierre diferido. También queda pendiente valorar el volumen y el timbre en el equipo de demostración.
@@ -101,7 +118,7 @@ En E07-B-R2 queda pendiente observar si un jugador nuevo identifica los vestigio
 
 En E07-D2 queda una partida manual en ventana nativa para valorar la lectura del puente junto al Artesano D, el borde dorado del cierre diferido y la relación entre la máquina y el paso. La escucha en el equipo de exposición sigue pendiente.
 
-En E07-D4 y E07-E quedan la revisión artística del autor y la comprobación en una partida manual de la lectura de los glifos, el cierre diferido y el contraste entre portal latente y activo. La comparación con E07-C prepara la coordinación con Maurizio para la integración del diorama.
+En el diorama integrado quedan por validar con jugadores la lectura de los glifos, el cierre diferido, el contraste entre Portal latente y activo y la legibilidad en ventanas reducidas. También queda la revisión conjunta del anillo ambiental del santuario y del acabado de la unión entre el sendero dorado y la plataforma del Sello.
 
 ## Propuestas
 
