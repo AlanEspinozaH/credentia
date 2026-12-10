@@ -1,6 +1,26 @@
 # Estado del proyecto
 
-E07-A incorpora retroalimentación audiovisual a **Credentia — El umbral de las certezas**. Los apoyos, los consensos y los descubrimientos se destacan al cambiar efectivamente. La geometría, los 270 segundos, las cuatro fichas y las reglas de consenso y cierre seguro se conservan.
+## Estado local verificado
+
+| Dato | Valor |
+| --- | --- |
+| Rama | `experiment/e06-narrative` |
+| Commit base | `067bb32` · `feat: narrativa refinada UI y añadir feedback audiovisual` |
+| Etiqueta en `HEAD` | `v0.7.0-alpha.1` |
+| Referencia de seguimiento | La rama coincide con la referencia local `origin/experiment/e06-narrative` |
+| Etiquetas locales | `v0.1.0-e01`, `v0.2.0-e02`, `v0.3.0-e03`, `v0.4.0-e04`, `v0.5.0-e05`, `v0.7.0-alpha.1` |
+
+## Funcionalidades implementadas
+
+E07-A incorpora retroalimentación audiovisual a **Credentia — El umbral de las certezas**. Hay señales para apoyos nuevos o perdidos, consensos y primeros descubrimientos, y un sonido de victoria. Los efectos siguen visibles durante el diálogo, y el aviso de pérdida distingue el cierre inmediato del diferido. Las señales visuales funcionan cuando el audio está silenciado o el dispositivo no está disponible.
+
+El prototipo incluye las cuatro fichas introductorias, creencias independientes para el Puente y el Portón, un diario y la confirmación de retirada de apoyos. Los [controles y rutas comprobadas](../README.md) están en el README. Las [reglas y las condiciones de persuasión](GAME_DESIGN.md) se detallan en el documento de diseño.
+
+E07-B añade al árbol de trabajo seis sprites procedurales, marcha direccional del Viajero del Velo y sombras de contacto. La animación responde al desplazamiento efectivo. El orden de profundidad se aplica a los personajes y conserva los indicadores y la retroalimentación de E07-A. Los [fundamentos, dimensiones y diseños](GRAPHICS.md) están documentados aparte.
+
+E07-B-R presenta toda la escena lógica de 960 × 540 en una ventana redimensionable. El escalado por vecino más cercano mantiene 16:9, centra el lienzo y da prioridad a una escala entera cuando reduce como máximo un 5 % el tamaño disponible. F11 usa pantalla completa de escritorio con la misma ventana de SDL, que conserva el tamaño y la maximización previos.
+
+E07-B-R2 da prioridad al objetivo, los apoyos y el reloj. Los contadores del Puente y el Portón muestran tres segmentos para el umbral, el total de apoyos y el estado físico por separado. Los personajes se dibujan a 40 × 40 a partir de los rásteres originales de 32 × 32. Sus letras y sus dos creencias quedan visibles. El nombre completo y la acción con E aparecen al acercarse a un personaje u objeto. Las instrucciones de F11 y el estado del audio se consultan en la introducción y el diario.
 
 | Parte | Responsabilidad |
 | --- | --- |
@@ -12,8 +32,10 @@ E07-A incorpora retroalimentación audiovisual a **Credentia — El umbral de la
 | `game/ruins.py` | Dibujo procedural de ruinas, puente levadizo, portón, portal y máquina ancestral |
 | `game/introduction.py` | Ilustraciones procedurales de las cuatro fichas |
 | `game/prototype.py` | Navegación, HUD, diálogo, diario, interpolaciones y desenlace |
+| `game/display.py` | Lienzo lógico, ventana SDL, ajuste a 16:9 y conversión de coordenadas |
 | `game/feedback.py` | Pulsos, halos, partículas, etiquetas y resaltado temporal |
 | `game/sound.py` | Síntesis de campanillas, prioridad de reproducción y silencio |
+| `game/characters.py` | Sprites RGBA, orientación, marcha, sombras y orden de dibujo |
 | `tests/test_e01.py` | Regresiones de consenso, movimiento, colisiones y resultado |
 | `tests/test_e02.py` | Persuasión, memoria, recorridos de P1 y reinicio |
 | `tests/test_e03.py` | Ambos consensos, revisión de B y simulaciones completas |
@@ -21,27 +43,34 @@ E07-A incorpora retroalimentación audiovisual a **Credentia — El umbral de la
 | `tests/test_e05.py` | Bloqueo reversible, persistencia y partidas de anticipación, recuperación y autorrefuerzo |
 | `tests/test_e06.py` | Inicio del reloj, pestañas, diario, reinicio y transiciones de pantalla |
 | `tests/test_e07.py` | Cambios efectivos, expiración, reinicio, audio y arranque sin dispositivo |
-
-## Controles y rutas
-
-**Enter** o **Espacio** avanza o comienza desde la última ficha. La flecha izquierda retrocede y **S** omite la introducción. WASD o flechas mueven al jugador. **E** interactúa, **Tab** alterna «Bajar el puente» y «Abrir el portón» y **1–4** eligen una acción. **Enter** confirma la retirada de un apoyo y **Esc** la cancela. **J** consulta el diario. **M** silencia o reactiva los efectos. **F3** muestra el radio del testigo y **R** reinicia en el recinto. El reloj sigue corriendo durante los diálogos, el diario y la confirmación.
-
-La primera recogida del plano selecciona Portón. Los cambios manuales persisten entre conversaciones. Las rutas de revisión de E03, autorrefuerzo de E04 y anticipación y recuperación de E05 siguen siendo alcanzables. Las secuencias actualizadas están en el [README](../README.md#rutas-comprobadas).
+| `tests/test_e07_characters.py` | Ráster, caché, orientación, marcha, profundidad e integración con SDL |
+| `tests/test_display.py` | Ventana, área de dibujo, coordenadas y regresiones al cambiar de modo |
 
 ## Verificación
 
-- **Reglas y regresiones.** Pasaron 62 pruebas antes de editar y 66 al finalizar. `compileall` terminó correctamente. Se adaptó el ayudante de diálogo de E02 para cambiar a la pestaña solicitada cuando difiere de la activa. Las simulaciones siguen llegando a la salida mediante las operaciones del mundo.
-- **Interfaz automatizada.** Con entradas simuladas y vídeo virtual de SDL se verificaron el menú sin reloj activo, el inicio, Tab, el diario, la derrota, el reinicio y la victoria. La prueba prepara la llegada para comprobar el desenlace.
-- **Comprobación gráfica.** El controlador nativo de Windows dibujó menú, mapa, panel de diálogo, diario y victoria a 960 × 540. Se revisó una captura de la presentación.
+**Ejecutado en la revisión documental del 9 de diciembre de 2026**, con el intérprete de `.venv`:
 
-**E06-R.** El autor completó E06 en 81 segundos y señaló dificultades para distinguir las creencias y leer algunas etiquetas. La revisión explica Tab en el menú, las pestañas y el aviso del plano, y recupera los indicadores individuales en el mapa. Pasaron 67 pruebas y `compileall`. Una prueba mide los rótulos con la fuente real. La revisión gráfica en Windows a 960 × 540 cubrió el menú, ambas pestañas y el escenario tras recoger el plano, con la máquina bloqueada y la demostración registrada.
+- `python -m pytest -q tests` → **84 pruebas aprobadas**. Incluye las simulaciones de las rutas de E03 a E05, las transiciones de interfaz con vídeo virtual de SDL y el arranque sin dispositivo de audio.
+- `python -m compileall -q main.py game tests` → **código de salida 0**.
 
-**E06-R2.** Pasaron las 70 pruebas y `compileall`. Las pruebas abarcan el avance, el retroceso y la omisión de fichas, el inicio del reloj, el reinicio directo y la representación de obstáculos cuando una interpolación está en curso. En Windows a 960 × 540 se revisaron las cuatro fichas, los obstáculos en ambos estados, el portal, el diálogo y el final de victoria. Las rutas de E03–E05 siguen cubiertas por sus simulaciones.
+**Evidencia previa.** El autor completó una partida de E06 en 81 segundos y señaló dificultades para distinguir las creencias y leer algunas etiquetas. Las suites de E06, E06-R, E06-R2 y E06-R3 registraron 66, 67, 70 y 76 pruebas aprobadas, respectivamente. Las comprobaciones gráficas de esas iteraciones cubrieron la introducción, los obstáculos, el portal, el diario, el diálogo, la confirmación de retirada y el desenlace.
 
-**E06-R3.** Pasaron las 76 pruebas y `compileall`. Se verificaron la cancelación, la confirmación del apoyo seleccionado, los cambios de 3 a 2 y de 4 a 3 apoyos, el vencimiento durante la confirmación y el reinicio. El ayudante de diálogo de E02 y una prueba de E01 confirman ahora la retirada antes de continuar, por lo que las rutas de E05 ejercitan el flujo actualizado. Se revisaron a 960 × 540 las fichas, los indicadores, el diario y los avisos de pérdida y conservación de consenso.
+En E07-A se revisaron en Windows a 960 × 540 el apoyo con el diálogo abierto, el resplandor de un hallazgo, el consenso y el aviso de cierre diferido. El mezclador local reprodujo las cinco señales sintetizadas y se verificó el silencio del canal.
 
-**E07-A.** Pasaron las 84 pruebas y `compileall`. La revisión en Windows a 960 × 540 cubrió el apoyo con diálogo abierto, el resplandor de un hallazgo, el consenso y la advertencia de cierre diferido. El mezclador local reprodujo las cinco señales sintetizadas y se verificó el silencio del canal. La suite también arranca el juego con un controlador de audio inválido y verifica que se siga dibujando la retroalimentación.
+**E07-B.** Pasaron 84 pruebas antes de editar y 96 tras la integración. `compileall` y `git diff --check` terminaron correctamente. El vídeo virtual de SDL verificó sprites, diálogo y efecto de apoyo. Se inspeccionaron la hoja y las capturas nativas de Windows a 960 × 540 en `.pytest_cache/credentia-e07b/`. No se midió el rendimiento.
 
-## Limitaciones y próximo paso
+**E07-B-R.** Pasaron 107 pruebas y `compileall`. En Windows se comprobaron el inicio a 960 × 540, los tamaños 1280 × 720 y 1366 × 768, la maximización nativa y la entrada y salida con F11 desde una ventana normal y otra maximizada. El escritorio de prueba era de 1536 × 960. El área de dibujo de 1920 × 1080 se verificó mediante pruebas automatizadas. También se comprobó la conservación del diálogo, el efecto de apoyo, el movimiento, la colisión y el reloj al alternar o reiniciar.
 
-Queda pendiente una partida con jugadores para comprobar si los pulsos y los tonos ayudan a distinguir el apoyo individual del consenso, y si perciben la pérdida de consenso antes de un cierre diferido. También queda pendiente valorar el volumen y el timbre en el equipo de demostración.
+**E07-B-R2.** Pasaron 107 pruebas antes de editar y 111 con la revisión. `compileall` y `git diff --check` terminaron con código 0. Se compararon capturas de inicio, puente descendido, ambos consensos, diálogo, hallazgo y maximización nativa en Windows, con un área de 1536 × 889 para la ventana maximizada. Las partidas de las capturas se reprodujeron mediante guiones. Las imágenes locales están en `.pytest_cache/credentia-e07b-r2/`.
+
+## Validaciones pendientes
+
+Queda pendiente una partida con jugadores para comprobar si los pulsos y tonos ayudan a distinguir un apoyo individual del consenso y a anticipar un cierre diferido. También queda pendiente valorar el volumen y el timbre en el equipo de demostración.
+
+En E07-B falta la revisión del autor sobre las siluetas y los accesorios de los NPCs. Una partida manual permitirá valorar si los cuatro rumbos y los ciclos de marcha se leen bien en movimiento y si las superposiciones ocasionales dificultan el reconocimiento.
+
+En E07-B-R2 queda pendiente observar si un jugador nuevo identifica los vestigios y comprende el indicador de la máquina durante una partida, incluidos tamaños de ventana reducidos.
+
+## Propuestas
+
+El [diario de diseño](DESIGN_JOURNAL.md) conserva como posibilidad futura un tigre espectral asociado al proverbio. Las restricciones del proyecto se mantienen en [AGENTS.md](../AGENTS.md).
