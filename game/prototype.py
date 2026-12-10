@@ -7,7 +7,6 @@ from game.characters import CharacterSprites, TravelAnimation, depth_order
 from game.display import GameDisplay
 from game.feedback import Feedback, LOSS_COLOR, SUPPORT_COLOR
 from game.introduction import TITLES as INTRO_TITLES, draw_illustration
-from game.lab_characters import draw_npc_sprite, draw_player_sprite
 from game.persuasion import EVIDENCE_NAME, OBSERVATION_RADIUS, PLAN_NAME, PROFILES, Action
 from game.ruins import (
     BACKGROUND, CLUE_COLOR, CLOSED_COLOR, MEMORY_COLOR, MUTED, OPEN_COLOR, STONE,
@@ -53,6 +52,9 @@ class View:
         self.medium = pygame.font.Font(None, 27)
         self.large = pygame.font.Font(None, 40)
         self.ruins = Ruins(WINDOW_SIZE)
+        self.scenery = Scenery(WINDOW_SIZE)
+        self.characters = CharacterSprites(SCENE_SPRITE_SIZE)
+        self.travel = TravelAnimation()
         self.shade = pygame.Surface(WINDOW_SIZE, pygame.SRCALPHA)
         self.shade.fill((*BACKGROUND, 220))
         self.effects = pygame.Surface(WINDOW_SIZE, pygame.SRCALPHA)
@@ -79,11 +81,12 @@ class View:
         self.screen.blit(self.scenery.terrain, (0, 0))
         portal_active = world.consensus(Proposition.P1) and world.consensus(Proposition.P2)
         draw_veil(self.screen, screen_rect(EXIT), self.portal_phase, portal_active)
-        self.label("Portal del Velo", (EXIT.center[0], EXIT.bottom + 14), self.small, MEMORY_COLOR, center=True)
+        self.tag_label("Portal del Velo", (EXIT.center[0], EXIT.bottom + 14), self.small, MEMORY_COLOR, center=True)
         draw_lift_bridge(self.screen, screen_rect(GATE), world.gate_solid, self.bridge_raise)
         draw_temple_gate(self.screen, screen_rect(BRIDGE), world.bridge_solid, self.seal_open)
-        self.label("Templo de las certezas", (512, 107), self.small, MUTED)
-        self.label("Horizonte desconocido", (928, 107), self.small, MUTED, right=True)
+        self.tag_label("Recinto del olvido", (34, 107), self.small, MUTED)
+        self.tag_label("Templo de las certezas", (512, 107), self.small, MUTED)
+        self.tag_label("Horizonte desconocido", (928, 107), self.small, MUTED, right=True)
         for topic, box in ((Proposition.P1, GATE), (Proposition.P2, BRIDGE)):
             self.map_caption(topic.title, (round(box.center[0]), box.top - 16), CLUE_COLOR)
         if world.persuasion.watching_pass:
@@ -94,23 +97,8 @@ class View:
         self.draw_landmarks(world, nearby)
         observed = self.draw_observation(world)
         self.draw_characters(world, nearby)
+        self.screen.blit(self.scenery.foreground, (0, 0))
         self.feedback.draw_edges(self.screen)
-        self.draw_consensus_notice(world)
-        for npc in world.npcs:
-            x, y = npc.position
-            color = NPC_COLORS[npc.identifier]
-            if npc is nearby:
-                pygame.draw.circle(self.screen, TEXT, (x, y), 23, width=2)
-            diamond(self.screen, STONE, (x, y + 2), 20, 19)
-            if npc.identifier in ("A", "E"):
-                diamond(self.screen, color, (x, y), 17, 17)
-            elif npc.identifier in ("B", "D"):
-                pygame.draw.rect(self.screen, color, (x - 13, y - 13, 26, 26), border_radius=4 if npc.identifier == "B" else 0)
-            else:
-                pygame.draw.circle(self.screen, color, (x, y), 14)
-            self.label(npc.identifier, (x, y), self.medium, BACKGROUND, center=True)
-        diamond(self.screen, TEXT, (world.player.x, world.player.y), 11, 11)
-        diamond(self.screen, (77, 94, 115), (world.player.x, world.player.y), 5, 5)
         for npc in world.npcs:
             self.draw_npc_labels(npc)
         self.draw_hud(world)
@@ -138,7 +126,6 @@ class View:
     def draw_consensus_notice(self, world: World) -> None:
         effect = self.feedback.consensus_notice()
         if effect is None:
-            self.label("Recinto del olvido", (34, 107), self.small, MUTED)
             return
         bridge = effect.event.proposition is Proposition.P1
         if effect.event.kind is FeedbackKind.CONSENSUS:
@@ -157,13 +144,15 @@ class View:
             name_center, belief_y = (x - 61, y - 9), y + 13
         else:
             name_center, belief_y = (x, y + 29), y + 47
-        self.label(PROFILES[npc.identifier][0], name_center, self.small, NPC_COLORS[npc.identifier], center=True)
+        self.tag_label(PROFILES[npc.identifier][0], name_center, self.small, NPC_COLORS[npc.identifier], center=True)
         for index, proposition in enumerate(Proposition):
-            left = badge.left + 23 + index * 35
+            left = name_center[0] - 38 + index * 39
             color, symbol, _ = BELIEF_STYLE[npc.beliefs[proposition]]
-            pygame.draw.line(self.screen, WALL, (left, badge.top + 4), (left, badge.bottom - 5))
-            TOPIC_SYMBOLS[proposition](self.screen, color, (left + 11, badge.centery))
-            self.label(symbol, (left + 26, badge.centery), self.small, color, center=True)
+            badge = (left, belief_y - 9, 37, 19)
+            pygame.draw.rect(self.screen, BACKGROUND, badge, border_radius=4)
+            pygame.draw.rect(self.screen, STONE, badge, width=1, border_radius=4)
+            TOPIC_SYMBOLS[proposition](self.screen, color, (left + 10, belief_y))
+            self.label(symbol, (left + 27, belief_y), self.small, color, center=True)
 
     def draw_hud(self, world: World) -> None:
         if not world.consensus(Proposition.P1):
@@ -217,14 +206,14 @@ class View:
         if not world.persuasion.has_evidence:
             diamond(self.screen, CLUE_COLOR, (x, y), 11, 14)
             diamond(self.screen, STONE, (x, y - 1), 4, 6, 1)
-            self.label("Vestigio", (x, y + 25), self.small, CLUE_COLOR, center=True)
+            self.tag_label("Vestigio", (x, y + 25), self.small, CLUE_COLOR, center=True)
 
         self.draw_mechanism(world)
 
-        for target, title, color in (
-            (PLAN, "Plano", CLUE_COLOR),
-            (INSPECTION, "Soportes", OPEN_COLOR if world.persuasion.inspected_bridge else CLUE_COLOR),
-            (LOAD_TEST, "Contrapeso", OPEN_COLOR if world.persuasion.load_test_done else CLUE_COLOR),
+        for target, symbol, title, color in (
+            (PLAN, "=", "Plano", CLUE_COLOR),
+            (INSPECTION, "?", "Soportes", OPEN_COLOR if world.persuasion.inspected_bridge else CLUE_COLOR),
+            (LOAD_TEST, "+", "Contrapeso", OPEN_COLOR if world.persuasion.load_test_done else CLUE_COLOR),
         ):
             if target is PLAN and world.persuasion.has_plan:
                 continue
@@ -233,9 +222,11 @@ class View:
             diamond(self.screen, color, (x, y), 15, 17, 2)
             self.label(symbol, (x, y), self.medium, color, center=True)
             if target is INSPECTION:
-                self.label(title, (x - 23, y - 7), self.small, color, right=True)
+                self.tag_label(title, (x - 23, y - 7), self.small, color, right=True)
+            elif target is PLAN:
+                self.tag_label(title, (x, y + 21), self.small, color, center=True)
             else:
-                self.label(title, (x, y + 25), self.small, color, center=True)
+                self.tag_label(title, (x, y + 25), self.small, color, center=True)
 
         if isinstance(nearby, Landmark):
             pygame.draw.circle(self.screen, TEXT, nearby.position, 23, width=1)
