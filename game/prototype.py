@@ -497,7 +497,7 @@ class View:
         pill = rect.inflate(10, 4)
         pygame.draw.rect(self.screen, BACKGROUND, pill, border_radius=4)
         pygame.draw.rect(self.screen, STONE, pill, width=1, border_radius=4)
-        self.screen.blit(surface, rect)
+        self.label(text, position, font, color, center=center, right=right)
 
 
 def run() -> None:

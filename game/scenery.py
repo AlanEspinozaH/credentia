@@ -89,7 +89,7 @@ class Scenery:
         self.seed = seed
         self._rng = Random(seed)
 
-        self.terrain = pygame.Surface(size).convert()
+        self.terrain = pygame.Surface(size)
         self.foreground = pygame.Surface(size, pygame.SRCALPHA)
 
         self._build_void_and_abyss()
