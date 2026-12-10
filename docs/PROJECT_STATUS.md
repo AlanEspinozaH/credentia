@@ -1,5 +1,13 @@
 # Estado del proyecto
 
+## E07-F1 · Introducción narrativa
+
+La fase A partió de `15a2d28` en `integration/e07-complete`. Pasaron 147 pruebas en la base y 150 con la preview. Sus ocho capturas se guardaron en `.pytest_cache/credentia-e07f1/`.
+
+La fase B integra la elección del autor en `main.py`. El despertar presenta **Santuario distante**. El mural conserva su animación procedural de 7,2 s. Dos obstáculos mantiene la comparación de Puente y Sello. Cómo intervenir se comprobó píxel a píxel con la ficha anterior. La alternativa **La falla suspendida** sigue en la preview. El acabado del Sello queda provisional hasta E07-F2. [Propuestas, referencias y ejecución](E07_F1_INTRODUCTION.md)
+
+Pasaron 150 pruebas al comenzar la fase B y 151 al terminar. Las cuatro capturas de producción y el MP4 de un ciclo del mural están en `.pytest_cache/credentia-e07f1b/`. Se comprobó la navegación en ventana nativa y la restauración con F11. Queda pendiente una prueba de lectura y comprensión con jugadores.
+
 ## Integración conjunta E07-C, E07-D y E07-E
 
 | Referencia al iniciar | Commit y procedencia |
@@ -61,12 +69,12 @@ E07-C está activo en `View` y conserva su preview independiente. Maurizio aport
 | `game/player.py` | Posición, cajas de colisión y movimiento por eje |
 | `game/persuasion.py` | Persuasión, justificación de B y recuerdos de E sin Pygame |
 | `game/world.py` | Reglas del mundo, selección de tema, confirmación de retirada y diario |
-| `game/ruins.py` | Máquina ancestral, fondo histórico e ilustraciones de las estructuras para la introducción y la preview de E07-C |
+| `game/ruins.py` | Máquina ancestral, primitivas compartidas y dibujo histórico de las estructuras para la preview de E07-C |
 | `game/bridge.py` | Ladrillos orbitales, ensamblaje y representación del estado físico del Puente P1 |
 | `game/seal.py` | Sillería, glifos y representación del estado físico del Sello P2 |
 | `game/portal.py` | Marco ceremonial, espejo enmascarado y señal de ambos consensos |
 | `game/scenery.py` | Terreno y primer plano activos de E07-C y su preview independiente |
-| `game/introduction.py` | Ilustraciones procedurales de las cuatro fichas |
+| `game/introduction.py` y `game/introduction_art.py` | Composición y recursos procedurales de la introducción, compartidos con la preview |
 | `game/prototype.py` | Navegación, HUD, diálogo, diario, interpolaciones y desenlace |
 | `game/display.py` | Lienzo lógico, ventana SDL, ajuste a 16:9 y conversión de coordenadas |
 | `game/feedback.py` | Pulsos, halos, partículas, etiquetas y resaltado temporal |

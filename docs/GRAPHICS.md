@@ -77,6 +77,12 @@ Se dibujan después los vestigios y la máquina, las sombras de contacto, los ef
 
 La comparación con `5ca1206` muestra el mismo estado de partida sobre el fondo anterior y el nuevo diorama. El anillo y el rombo exteriores pertenecen al santuario de Maurizio. La disponibilidad del Portal se distingue por el rombo interior, las ondas y el rótulo turquesa. Queda pendiente revisar el contraste en juego manual y en ventanas reducidas. [Guía de arte](ART_DIRECTION.md)
 
+## Introducción narrativa · E07-F1B
+
+Santuario distante presenta el Viajero ante un portal latente en tres planos, con iluminación difusa del astro, tramado 2 × 2, textura de semilla fija y rocas facetadas. El mural de los tres habitantes anima glifos y recorridos Bézier cuadráticos antes de asentar las piedras del puente. Ambos cultivan la misma paleta mineral y conservan las siluetas de los personajes de la partida.
+
+`game/introduction_art.py` precalcula las composiciones a 448 × 192. `game/introduction.py` las amplía 2× por vecino más cercano y añade la capa de contraste con caída `3u² − 2u³`, los textos y los rótulos. El tiempo del mural se obtiene del delta de la introducción y la fase se recalcula al volver a su ficha. La comparación usa `BridgeView` y `SealView` independientes de los de la partida. La cuarta ficha conserva su panel original. [Técnicas, pruebas y rendimiento](E07_F1_INTRODUCTION.md)
+
 ## Revisión
 
 Se inspeccionaron la hoja de referencia y las capturas nativas de Windows a 960 × 540, incluidas las escenas con diálogo, apoyo, partículas y el cruce del puente. Los archivos temporales están en `.pytest_cache/credentia-e07b/`, una carpeta excluida por Git.

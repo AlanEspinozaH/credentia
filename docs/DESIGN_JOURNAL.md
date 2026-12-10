@@ -97,3 +97,7 @@ Se compararon `Ruins` y el diorama de Maurizio con las tres estructuras presente
 ## E07 · Integración conjunta
 
 El escenario de Maurizio pasa a ser el terreno de la partida. Se incorporan sus altares, texturas, profundidad, remates de muro y etiquetas con fondo. Las vistas dinámicas de Alan siguen representando los estados jugables del Puente, el Sello y el Portal. Las caras opacas del muro tapan los ladrillos orbitales, y los personajes y sus indicadores permanecen legibles sobre las baldosas y los senderos. El santuario conserva su arquitectura y el centro del espejo sigue marcando la disponibilidad del Portal. Las capturas de la partida documentan la composición para revisión. [Estado y verificación](PROJECT_STATUS.md)
+
+## E07-F1B · De la exploración a la introducción definitiva
+
+Alan eligió **Santuario distante** para El despertar, aprobó el mural vivo de las tres creencias y la comparación de los dos obstáculos. El mural ilustra la secuencia de los tres apoyos, sin acciones de persuasión ni una ruta ganadora. Las miniaturas reproducen las vistas reales y el Sello conserva un acabado provisional hasta E07-F2. Cómo intervenir conserva su presentación. La preview mantiene **La falla suspendida** y los controles para recorrer el tiempo del mural. [Registro artístico](E07_F1_INTRODUCTION.md)
