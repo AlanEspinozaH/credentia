@@ -12,6 +12,8 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe main.py
 ```
 
+La ventana se puede maximizar o redimensionar desde sus bordes. **F11** alterna entre la ventana y la pantalla completa de escritorio. La escena conserva su proporción 16:9 y aparece centrada con bandas oscuras cuando queda espacio sobrante.
+
 | Control | Acción |
 | --- | --- |
 | WASD o flechas | Mover al jugador |
@@ -24,23 +26,20 @@ py -3.13 -m venv .venv
 | J | Abrir o cerrar el diario de vestigios, demostraciones y recuerdos |
 | M | Activar o silenciar los efectos sonoros |
 | F3 | Mostrar u ocultar el radio de observación del testigo |
+| F11 | Alternar pantalla completa y modo ventana |
 | R | Reiniciar la partida directamente en el recinto |
 | Enter | Confirmar una retirada de apoyo |
 | Esc | Cancelar una retirada, cerrar el diálogo o el diario, o salir |
 
-Los cinco personajes mantienen su letra en el mapa y en el diálogo. A es el erudito, B el investigador, C el mediador, D el artesano y E el testigo. La máquina ancestral queda bloqueada cuando baja el puente y vuelve a estar disponible cuando se alza por completo. Su señal, una vez registrada, puede presentarse al artesano aunque la máquina esté bloqueada.
+Junto a cada personaje, los iconos del Puente y el Portón muestran su postura por separado. **+** verde indica aceptación, **?** rosa duda y **−** rojo intenso rechazo. Consulta las reglas de persuasión, retirada de apoyos y cierre seguro en [GAME_DESIGN.md](docs/GAME_DESIGN.md).
 
-Junto a cada personaje, los iconos del Puente y el Portón muestran su postura por separado. **+** verde indica aceptación, **?** rosa duda y **−** rojo intenso rechazo. Al recoger el **Plano del templo** por primera vez, se selecciona la pestaña Portón y aparece un recordatorio de **Tab**.
-
-«Retirar apoyo al puente» y «Retirar apoyo al portón» aparecen cuando el personaje acepta la creencia elegida. Antes de aplicar la retirada, el panel muestra el número actual de apoyos, el que quedará y el efecto sobre el consenso y el obstáculo. Confirma con **Enter** o cancela con **Esc**.
-
-Los apoyos nuevos y perdidos resaltan al personaje, la creencia y su contador. Un consenso nuevo ilumina el obstáculo correspondiente. Si se pierde, el aviso indica si el cierre está diferido. El primer hallazgo de un vestigio o la primera demostración se marca en dorado. El HUD indica el estado del audio. Con el audio silenciado o sin dispositivo se mantienen las señales visuales.
+Los apoyos nuevos y perdidos resaltan al personaje, la creencia y su contador. Un consenso nuevo ilumina el obstáculo correspondiente. Si se pierde, el aviso indica si el cierre está diferido. El primer hallazgo de un vestigio o la primera demostración se marca en dorado. La introducción y el diario indican el estado del audio. Con el audio silenciado o sin dispositivo se mantienen las señales visuales.
 
 ## Rutas comprobadas
 
 ### E05 · Anticipar o recuperar la demostración
 
-Abre los paneles con **E** y ciérralos con **E** o **Esc**. Cada partida empieza en **Puente (P1)**. La pestaña elegida se conserva entre conversaciones. Pulsa **Tab** si la opción pertenece a la otra pestaña.
+Cada partida empieza con **Puente (P1)** como tema. La primera recogida del **Plano del templo** selecciona **Portón (P2)**. Pulsa **Tab** si la opción pertenece a la otra pestaña.
 
 1. **Apertura común.** Con A, elige **2 «Comparar las guías del puente»**. Recoge el fragmento al noroeste con **E**. Desde el lado este de B, elige **2 «Mostrar el fragmento»** para que E observe la presentación. Luego, con E, elige **1 «Conversar»**. A, B y E bajan el puente.
 2. **Anticipación.** Acciona la máquina al sur con **E** antes de obtener el consenso. Cuando baje el puente, elige con D **2 «Señalar el mecanismo activado»**. En el templo, recoge el Plano del templo, inspecciona los Soportes del portón y prueba el Contrapeso del portón con **E**. Regresa al recinto.
@@ -73,6 +72,6 @@ Con ambos consensos, cruza el puente y el portón y entra al Portal del Velo. Ta
 .\.venv\Scripts\python.exe -m compileall -q main.py game tests
 ```
 
-Las pruebas de reglas y las simulaciones de rutas usan un reloj simulado. Una prueba de interfaz ejecuta el bucle con el controlador de vídeo virtual de SDL. Queda pendiente comprobar con jugadores si las pistas permiten descubrir las rutas sin ayuda.
+Las pruebas de reglas y las simulaciones de rutas usan un reloj simulado. El [estado del proyecto](docs/PROJECT_STATUS.md#verificación) recoge los resultados y las validaciones pendientes.
 
 [Estado del proyecto](docs/PROJECT_STATUS.md) · [Reglas provisionales](docs/GAME_DESIGN.md) · [Diario de diseño](docs/DESIGN_JOURNAL.md)
