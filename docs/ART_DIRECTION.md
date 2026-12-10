@@ -33,4 +33,8 @@ En la partida, las caras azul grisáceas de las estructuras enlazan con la piedr
 
 ## Introducción aprobada · E07-F1B
 
-El autor eligió **Santuario distante**, con silueta marfil del Viajero, espejo violeta latente, columnas erosionadas y camino discontinuo. La narrativa puede cambiar de cámara y escala dentro de la misma identidad mineral. El mural usa nichos de piedra y la señal turquesa de apoyo, y la ficha de obstáculos conserva las piezas de juego para que se reconozcan al llegar al recinto. La variante **La falla suspendida** pertenece a la preview. El acabado del Sello se mantiene provisional hasta la propuesta de E07-F2. [Referencias y decisiones](E07_F1_INTRODUCTION.md)
+El autor eligió **Santuario distante**, con silueta marfil del Viajero, espejo violeta latente, columnas erosionadas y camino discontinuo. La narrativa puede cambiar de cámara y escala dentro de la misma identidad mineral. El mural usa nichos de piedra y la señal turquesa de apoyo, y la ficha de obstáculos conserva las piezas de juego para que se reconozcan al llegar al recinto. La variante **La falla suspendida** pertenece a la preview. [Referencias y decisiones](E07_F1_INTRODUCTION.md)
+
+## Acabado del Sello · E07-F2
+
+Se revisaron `porton_1.jpg`, `porton_2.png`, R03, R08 y R12–R15. Los anillos tallados, la sillería monumental y las grietas del material guiaron el medallón y los relieves nuevos. El grabado y los tres glifos son propios de Credentia. El bisel gris azulado recoge luz desde arriba a la izquierda. El núcleo salmón, el corredor con bordes turquesa y el ámbar discontinuo siguen distinguiendo bloqueo, tránsito y cierre diferido. Queda pendiente contrastar la lectura con el fondo del escenario durante una partida manual.

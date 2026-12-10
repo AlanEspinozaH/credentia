@@ -52,7 +52,7 @@ La partida se ejecuta con `.\.venv\Scripts\python.exe main.py`. `View` instancia
 
 `bridge_raise` sigue animando la palanca de la Máquina ancestral. Durante el tránsito o el cierre diferido se mantiene el símbolo `×` y el color de bloqueo. Al cerrarse físicamente el puente, la máquina muestra `+` de inmediato y la palanca se interpola hacia la posición de disponibilidad. El conector y el indicador existente son la señal visual comprobada. Si la relación pasa inadvertida durante una partida manual, la propuesta mínima es reforzar el contraste del conector existente en el estado bloqueado.
 
-La rotación individual, las trayectorias Bézier y el ensamblaje escalonado son propuestas pendientes. La animación actual conserva la orientación de cada piedra y usa una interpolación común hacia las ocho filas. La introducción conserva sus ilustraciones del puente levadizo.
+La rotación individual, las trayectorias Bézier y el ensamblaje escalonado son propuestas pendientes. La animación actual conserva la orientación de cada piedra y usa una interpolación común hacia las ocho filas. Desde E07-F1B, el mural y la comparación de obstáculos de la introducción reutilizan `BridgeView`. [Introducción narrativa](E07_F1_INTRODUCTION.md)
 
 ## Evidencias y alcance
 

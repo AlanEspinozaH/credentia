@@ -37,16 +37,16 @@ La vista compone primero el terreno y el puente orbital. Los dos tramos de muro 
 
 La máquina conserva el conector al puente y la interpolación de su palanca. El color y el glifo `+` o `×` siguen la disponibilidad real, incluso durante el cierre diferido. La rotación individual de las piedras, las trayectorias Bézier y el ensamblaje escalonado siguen como propuestas. [Detalle del puente y la preview](E07_D1_BRIDGE.md)
 
-## Sello de las Certezas · E07-D4
+## Sello de las Certezas · E07-D4 y E07-F2
 
-`game/seal.py` rasteriza la sillería de 70 × 88, las caras de una hoja, su reflejo vertical y el marco una vez por vista. Con `bridge_solid`, una espina de piedra bloquea el centro de arriba abajo. En el primer fotograma abierto queda libre el carril horizontal y las hojas terminan de retraerse junto al marco. Los glifos indican los primeros tres apoyos. El cierre diferido usa bordes ámbar discontinuos y mantiene libre el carril mientras el mundo lo permita.
+`game/seal.py` precalcula ambas hojas, el dintel, el pavimento y el medallón en un ráster de 70 × 88. E07-F2 amplía la silueta del núcleo y añade juntas, muescas y relieves escalonados a la piedra azul grisácea. La vista usa vecino más cercano si el destino solicita otro tamaño. Con `bridge_solid`, la espina y el medallón cierran el centro. En el primer fotograma abierto queda libre el carril horizontal y las hojas terminan de retraerse junto al marco. El turquesa continuo señala apertura y el ámbar discontinuo señala cierre diferido. Los tres glifos del dintel siguen contando apoyos de P2.
 
 | Técnica | Fundamento, implementación y lectura |
 | --- | --- |
-| Simetría y traslación | La hoja opuesta se refleja con `y′ = h − 1 − y` en su superficie local. Las dos se desplazan en sentidos opuestos mediante `(x, y) → (x, y ± d)`. La distancia visible está acotada por el rectángulo del Sello. El gesto lee como la retirada de dos piezas de piedra. |
+| Simetría y traslación | La geometría de la hoja opuesta se refleja con `y′ = h − 1 − y` en coordenadas locales. Ambas se sombrean con la misma luz superior izquierda y se trasladan en sentidos opuestos mediante `(x, y) → (x, y ± d)`. |
 | Interpolación | `u` avanza con `dt / 0,64` al abrirse y retrocede con `dt / 0,45` al cerrarse, acotado a `[0,1]`. `3u² − 2u³` tiene pendiente cero en los extremos y suaviza las traslaciones. La sección central cambia inmediatamente con el estado físico. |
 | Rotación alrededor del pivote | El grabado del núcleo usa cuatro vértices `pᵢ = c + 7(cos(θ + iπ/2), sin(θ + iπ/2))`. Equivale a `c + Rθ(pᵢ⁰ − c)`, con filas de `Rθ` dadas por `(cos θ, −sin θ)` y `(sin θ, cos θ)`. `θ` sigue el número de apoyos con una velocidad de un paso cada 0,28 s. La segunda talla y el giro parcial anticipan la transformación mientras el portón bloquea. |
-| Material y rasterización | Superposición de polígonos opacos, sombreado por caras, muesca de un píxel y glifos del dintel. La silueta utiliza una luz fija y el redondeo a píxeles puede repetir posiciones entre fotogramas. |
+| Material y rasterización | El bisel conecta cada borde con su copia interior `v′ = v + k(c − v)`. El punto medio del borde respecto al centro determina si la cara recibe luz, semisombra o sombra. Los dodecágonos concéntricos y sus juntas radiales forman el medallón. Las muescas y los surcos oscurecidos interrumpen los perfiles rectos. |
 
 ## Portal del Velo · E07-E
 
@@ -82,6 +82,8 @@ La comparación con `5ca1206` muestra el mismo estado de partida sobre el fondo 
 Santuario distante presenta el Viajero ante un portal latente en tres planos, con iluminación difusa del astro, tramado 2 × 2, textura de semilla fija y rocas facetadas. El mural de los tres habitantes anima glifos y recorridos Bézier cuadráticos antes de asentar las piedras del puente. Ambos cultivan la misma paleta mineral y conservan las siluetas de los personajes de la partida.
 
 `game/introduction_art.py` precalcula las composiciones a 448 × 192. `game/introduction.py` las amplía 2× por vecino más cercano y añade la capa de contraste con caída `3u² − 2u³`, los textos y los rótulos. El tiempo del mural se obtiene del delta de la introducción y la fase se recalcula al volver a su ficha. La comparación usa `BridgeView` y `SealView` independientes de los de la partida. La cuarta ficha conserva su panel original. [Técnicas, pruebas y rendimiento](E07_F1_INTRODUCTION.md)
+
+Dos obstáculos hereda el acabado E07-F2 directamente de `SealView`. Las comparaciones de SDL se guardaron a tamaño lógico y a 3× en `.pytest_cache/credentia-e07f2/`. Las fichas 1, 2 y 4 dieron la misma imagen antes y después con la fase del mural fija.
 
 ## Revisión
 

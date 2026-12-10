@@ -1,10 +1,16 @@
 # Estado del proyecto
 
+## E07-F2 · Refinamiento final del Sello
+
+La iteración parte de `0b808d3` en `integration/e07-complete`, en coincidencia con la referencia local de seguimiento. `SealView` incorpora un medallón ceremonial más ancho, hojas de sillería biselada y tres glifos sobre el dintel. El corredor abierto y el cierre diferido mantienen su lectura y su sincronización con P2. La ficha 3 hereda los nuevos recursos y las fichas 1, 2 y 4 coinciden píxel a píxel con las anteriores.
+
+Pasaron 12 pruebas específicas y de integración, y 151 en la suite completa. Las comparaciones a tamaño real, a 3×, dentro de la partida y en Dos obstáculos están en `.pytest_cache/credentia-e07f2/`. Se revisaron con SDL virtual. Queda pendiente la validación visual del autor durante una partida en el equipo de exposición. [Técnicas gráficas](GRAPHICS.md)
+
 ## E07-F1 · Introducción narrativa
 
 La fase A partió de `15a2d28` en `integration/e07-complete`. Pasaron 147 pruebas en la base y 150 con la preview. Sus ocho capturas se guardaron en `.pytest_cache/credentia-e07f1/`.
 
-La fase B integra la elección del autor en `main.py`. El despertar presenta **Santuario distante**. El mural conserva su animación procedural de 7,2 s. Dos obstáculos mantiene la comparación de Puente y Sello. Cómo intervenir se comprobó píxel a píxel con la ficha anterior. La alternativa **La falla suspendida** sigue en la preview. El acabado del Sello queda provisional hasta E07-F2. [Propuestas, referencias y ejecución](E07_F1_INTRODUCTION.md)
+La fase B integra la elección del autor en `main.py`. El despertar presenta **Santuario distante**. El mural conserva su animación procedural de 7,2 s. Dos obstáculos mantiene la comparación de Puente y Sello. Cómo intervenir se comprobó píxel a píxel con la ficha anterior. La alternativa **La falla suspendida** sigue en la preview. [Propuestas, referencias y ejecución](E07_F1_INTRODUCTION.md)
 
 Pasaron 150 pruebas al comenzar la fase B y 151 al terminar. Las cuatro capturas de producción y el MP4 de un ciclo del mural están en `.pytest_cache/credentia-e07f1b/`. Se comprobó la navegación en ventana nativa y la restauración con F11. Queda pendiente una prueba de lectura y comprensión con jugadores.
 
@@ -14,9 +20,9 @@ Pasaron 150 pruebas al comenzar la fase B y 151 al terminar. Las cuatro capturas
 | --- | --- |
 | `integration/e07-complete` y `experiment/e07-seal-portal` | `5ca1206`, checkpoint de Alan con el Sello, el Portal y sus pruebas y previews. |
 | `integration/e07` | `f10fb63`, integración del Puente orbital de Alan. Incluye la base de E07-C de `0f49b1f` mediante `8e4d77e`. |
-| `origin/collab/maurizio-scenery` y `MERGE_HEAD` | `787f159`, con el diorama, las etiquetas de contraste de `2f77a0a` y los indicadores compactos restaurados por Maurizio. |
+| `origin/collab/maurizio-scenery` | `787f159`, con el diorama, las etiquetas de contraste de `2f77a0a` y los indicadores compactos restaurados por Maurizio. |
 
-La sesión comenzó con un merge abierto en `integration/e07-complete`. Git identificó un solo archivo en conflicto, `game/prototype.py`, y tres capturas de E07-C que ya estaban en el índice. Se conserva el merge abierto para revisión del autor.
+La integración quedó publicada en `15a2d28`, con `5ca1206` y `787f159` como padres. El conflicto histórico de `game/prototype.py` se resolvió combinando el escenario de Maurizio y las estructuras dinámicas de Alan. Las tres capturas de E07-C se incorporaron en ese merge.
 
 `View` utiliza el diorama de Maurizio en la introducción y en la partida, junto con las tres estructuras de Alan y su sincronización con `World`. Las etiquetas oscuras acompañan los altares, y los indicadores compactos conservan A–E y ambas proposiciones. Se reutiliza el dibujo de la máquina de `Ruins` y su conexión con P1. El Puente orbital reaplica los recortes de muro de `Scenery.terrain`. Las caras de esos muros 2.5D caben en los rectángulos existentes. [Composición gráfica](GRAPHICS.md)
 
