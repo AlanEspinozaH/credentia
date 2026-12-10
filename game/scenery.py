@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from math import cos, pi, sin, tau
+from math import cos, sin, tau
 from pathlib import Path
 from random import Random
 import sys
@@ -22,19 +22,36 @@ from game.world import (
     WALLS,
 )
 
-# Paleta base compatible con ruins.py y feedback.py (sin invadir colores semánticos)
-BACKGROUND = (18, 17, 29)
-VOID_TOP = (10, 12, 22)
-VOID_BOTTOM = (16, 22, 34)
-STONE_DARK = (38, 41, 52)
-STONE_MID = (56, 61, 74)
-STONE_LIGHT = (78, 84, 98)
-IVORY_TRIM = (176, 174, 168)
-TEAL_VEIN = (54, 108, 114)
-GOLD_INLAY = (146, 126, 86)
-VIOLET_MIST = (88, 72, 126)
-SHADOW_RGBA = (7, 8, 15, 118)
-EDGE_HIGHLIGHT_RGBA = (158, 166, 182, 55)
+# Paleta inspirada en ruinas musgosas, caminos dorados, agua turquesa y vacío nocturno
+BACKGROUND = (14, 15, 25)
+VOID_TOP = (9, 11, 20)
+VOID_BOTTOM = (15, 21, 34)
+
+# Vegetación y piedra musgosa
+MOSS_DARK = (34, 66, 56)
+MOSS_MID = (52, 98, 76)
+MOSS_LIGHT = (82, 138, 98)
+
+# Piedra de ruinas y acantilados
+ROCK_DARK = (32, 39, 48)
+ROCK_MID = (48, 58, 68)
+ROCK_LIGHT = (74, 88, 98)
+ROCK_HIGHLIGHT = (114, 130, 140)
+
+# Caminos dorados y arquitectura del templo
+GOLD_PATH_DARK = (118, 98, 54)
+GOLD_PATH_MID = (128, 108, 62)
+GOLD_PATH_LIGHT = (148, 126, 74)
+
+# Agua / energía turquesa y cristales
+TURQUOISE_DEEP = (24, 78, 92)
+TURQUOISE_MID = (46, 136, 148)
+TURQUOISE_GLOW = (104, 214, 212)
+
+# Horizonte místico y braseros cálidos
+HORIZON_STONE = (52, 54, 74)
+HORIZON_TRIM = (138, 128, 178)
+TORCH_AMBER = (242, 178, 86)
 
 
 def screen_rect(box: Box) -> pygame.Rect:
@@ -65,11 +82,7 @@ def _diamond_points(center: tuple[float, float], rx: float, ry: float) -> tuple[
 
 
 class Scenery:
-    """Capa de escenario procedural precalculada para E07-C (Credentia).
-
-    Expone `.terrain` (Surface opaca 960x540) y `.foreground` (Surface SRCALPHA)
-    manteniendo compatibilidad directa con la API de `Ruins` sin alterar hitboxes.
-    """
+    """Escenario diorama 2.5D procedural para E07-C (ruinas musgosas, senderos dorados y luz ambiental)."""
 
     def __init__(self, size: tuple[int, int] = (960, 540), seed: int = 2026):
         self.size = size
@@ -79,334 +92,392 @@ class Scenery:
         self.terrain = pygame.Surface(size).convert()
         self.foreground = pygame.Surface(size, pygame.SRCALPHA)
 
-        self._build_void_backdrop()
-        self._build_floating_fragments()
-        self._build_platforms()
-        self._build_ruin_walls()
-        self._build_landmark_pedestals()
-        self._build_foreground_details()
+        self._build_void_and_abyss()
+        self._build_floating_islets()
+        self._build_three_islands()
+        self._build_golden_paths()
+        self._build_temple_turqoise_basin()
+        self._build_ruin_walls_and_ziggurats()
+        self._build_landmark_altars()
+        self._build_ambient_lighting()
+        self._build_foreground_canopy()
 
     # ------------------------------------------------------------------
-    # 1. Vacío profundo y atmósfera metafísica
+    # 1. Vacío nocturno y abismos estratificados
     # ------------------------------------------------------------------
-    def _build_void_backdrop(self) -> None:
-        w, h = self.size
+    def _build_void_and_abyss(self) -> None:
         self.terrain.fill(BACKGROUND)
+        bounds = screen_rect(BOUNDS)
 
-        # Gradiente vertical dentro de BOUNDS para sugerir abismo profundo
-        bounds_rect = screen_rect(BOUNDS)
-        for y in range(bounds_rect.top, bounds_rect.bottom):
-            t = (y - bounds_rect.top) / max(1, bounds_rect.height - 1)
-            color = _clamp_rgb(
+        for y in range(bounds.top, bounds.bottom):
+            t = (y - bounds.top) / max(1, bounds.height - 1)
+            col = _clamp_rgb(
                 VOID_TOP[0] + (VOID_BOTTOM[0] - VOID_TOP[0]) * t,
                 VOID_TOP[1] + (VOID_BOTTOM[1] - VOID_TOP[1]) * t,
                 VOID_TOP[2] + (VOID_BOTTOM[2] - VOID_TOP[2]) * t,
             )
-            pygame.draw.line(self.terrain, color, (bounds_rect.left, y), (bounds_rect.right - 1, y))
+            pygame.draw.line(self.terrain, col, (bounds.left, y), (bounds.right - 1, y))
 
-        # Polvo astral estático y grietas dimensionales tenues en el vacío
-        void_layer = pygame.Surface(self.size, pygame.SRCALPHA)
-        for _ in range(95):
-            px = self._rng.randint(bounds_rect.left + 8, bounds_rect.right - 8)
-            py = self._rng.randint(bounds_rect.top + 8, bounds_rect.bottom - 8)
-            alpha = self._rng.randint(18, 65)
-            tint = TEAL_VEIN if self._rng.random() < 0.35 else IVORY_TRIM
-            radius = 1 if self._rng.random() < 0.8 else 2
-            pygame.draw.circle(void_layer, (*tint, alpha), (px, py), radius)
+        # Polvo estelar y luciérnagas lejanas en el abismo
+        stars = pygame.Surface(self.size, pygame.SRCALPHA)
+        for _ in range(130):
+            px = self._rng.randint(bounds.left + 4, bounds.right - 4)
+            py = self._rng.randint(bounds.top + 4, bounds.bottom - 4)
+            alpha = self._rng.randint(25, 95)
+            color = TURQUOISE_GLOW if self._rng.random() < 0.35 else (218, 224, 210)
+            pygame.draw.circle(stars, (*color, alpha), (px, py), 1 if self._rng.random() < 0.8 else 2)
+        self.terrain.blit(stars, (0, 0))
 
-        # Ondas/grietas sutiles debajo de los abismos del Puente y del Portón
-        for chasm_box in (GATE, BRIDGE):
-            cx = round((chasm_box.left + chasm_box.right) / 2)
-            for idx in range(5):
-                y = bounds_rect.top + 36 + idx * 82
-                span = 18 + (idx % 3) * 7
-                pygame.draw.line(
-                    void_layer,
-                    (*TEAL_VEIN, 34),
-                    (cx - span, y),
-                    (cx + span, y + 6),
-                    1,
-                )
+        # Profundidad oscura bajo Puente y Portón
+        abyss = pygame.Surface(self.size, pygame.SRCALPHA)
+        for chasm in (GATE, BRIDGE):
+            r = pygame.Rect(round(chasm.left), round(BOUNDS.top), round(chasm.right - chasm.left), round(BOUNDS.bottom - BOUNDS.top))
+            pygame.draw.rect(abyss, (5, 7, 14, 185), r)
+            for x in range(r.left + 5, r.right - 4, 7):
+                pygame.draw.line(abyss, (*TURQUOISE_MID, 35), (x, r.top + 6), (x, r.bottom - 6), 1)
+        self.terrain.blit(abyss, (0, 0))
 
-        self.terrain.blit(void_layer, (0, 0))
-        pygame.draw.rect(self.terrain, STONE_MID, bounds_rect, width=1)
-
-    def _build_floating_fragments(self) -> None:
-        """Dibuja bloques de piedra suspendidos en los abismos para dar profundidad."""
-        frag_layer = pygame.Surface(self.size, pygame.SRCALPHA)
-        abyss_zones = (
-            pygame.Rect(round(GATE.left) + 3, round(BOUNDS.top) + 12, round(GATE.right - GATE.left) - 6, round(BOUNDS.bottom - BOUNDS.top) - 24),
-            pygame.Rect(round(BRIDGE.left) + 6, round(BOUNDS.top) + 12, round(BRIDGE.right - BRIDGE.left) - 12, round(BOUNDS.bottom - BOUNDS.top) - 24),
-        )
-        for zone in abyss_zones:
-            for _ in range(7):
-                fw = self._rng.randint(8, 16)
-                fh = self._rng.randint(6, 12)
-                fx = self._rng.randint(zone.left, max(zone.left, zone.right - fw))
-                fy = self._rng.randint(zone.top, max(zone.top, zone.bottom - fh))
-                # Evitar dibujar justo sobre el eje central de cruce para no confundir con suelo
-                if abs((fy + fh / 2) - 288) < 42:
-                    continue
-                pygame.draw.rect(frag_layer, (24, 29, 42, 165), (fx, fy, fw, fh), border_radius=2)
-                pygame.draw.line(frag_layer, (*STONE_LIGHT, 55), (fx + 1, fy + 1), (fx + fw - 2, fy + 1), 1)
-        self.terrain.blit(frag_layer, (0, 0))
+    def _build_floating_islets(self) -> None:
+        """Pequeños peñascos con musgo flotando en los abismos para dar escala y profundidad."""
+        layer = pygame.Surface(self.size, pygame.SRCALPHA)
+        for chasm in (GATE, BRIDGE):
+            cx = round((chasm.left + chasm.right) / 2)
+            for y in (128, 188, 386, 444):
+                w = self._rng.randint(14, 22)
+                h = self._rng.randint(10, 15)
+                x = cx - w // 2 + self._rng.randint(-4, 4)
+                # Roca inferior
+                pygame.draw.polygon(layer, (26, 33, 44, 220), ((x, y + 4), (x + w, y + 4), (x + w - 3, y + h), (x + 3, y + h)))
+                # Copa de musgo
+                pygame.draw.rect(layer, (*MOSS_MID, 210), (x, y, w, 5), border_radius=2)
+                pygame.draw.line(layer, (*MOSS_LIGHT, 180), (x + 2, y + 1), (x + w - 3, y + 1), 1)
+        self.terrain.blit(layer, (0, 0))
 
     # ------------------------------------------------------------------
-    # 2. Plataformas transitables (3 zonas con identidad visual propia)
+    # 2. Las 3 islas principales con acantilados estratificados y musgo
     # ------------------------------------------------------------------
-    def _build_platforms(self) -> None:
-        # Zona 1: Recinto del Olvido (piedra antigua erosionada)
+    def _build_three_islands(self) -> None:
         recinto = screen_rect(Box(BOUNDS.left, BOUNDS.top, GATE.left, BOUNDS.bottom))
-        self._draw_platform_extrusion(recinto, depth=12)
-        self._render_recinto_floor(recinto)
+        self._draw_stratified_cliff(recinto, depth=18, mossy=True)
+        self._render_recinto_ruins(recinto)
 
-        # Zona 2: Templo de las Certezas (sillería geométrica y simetría)
         templo = screen_rect(Box(GATE.right, BOUNDS.top, BRIDGE.left, BOUNDS.bottom))
-        self._draw_platform_extrusion(templo, depth=14)
-        self._render_templo_floor(templo)
+        self._draw_stratified_cliff(templo, depth=18, mossy=True)
+        self._render_templo_sanctuary(templo)
 
-        # Zona 3: Horizonte desconocido (plataforma monolítica aislada)
         horizonte = screen_rect(Box(BRIDGE.right, BOUNDS.top, BOUNDS.right, BOUNDS.bottom))
-        self._draw_platform_extrusion(horizonte, depth=16)
-        self._render_horizonte_floor(horizonte)
+        self._draw_stratified_cliff(horizonte, depth=18, mossy=False)
+        self._render_horizonte_monolith(horizonte)
 
-    def _draw_platform_extrusion(self, rect: pygame.Rect, depth: int = 12) -> None:
-        """Borde inferior en perspectiva 2.5D que separa la plataforma del vacío."""
-        ext = pygame.Surface((rect.width, depth + 6), pygame.SRCALPHA)
-        # Sombra proyectada al abismo
-        pygame.draw.rect(ext, (6, 7, 13, 190), (2, depth, rect.width - 4, 6), border_radius=2)
-        # Cara frontal de piedra cortada
-        pygame.draw.rect(ext, (29, 32, 43, 245), (0, 0, rect.width, depth))
-        for x in range(6, rect.width - 4, 18):
-            h_crack = self._rng.randint(4, depth - 2)
-            pygame.draw.line(ext, (20, 22, 31, 220), (x, 1), (x + self._rng.randint(-2, 2), h_crack), 1)
-        pygame.draw.line(ext, (*STONE_LIGHT, 95), (0, 0), (rect.width - 1, 0), 1)
-        self.terrain.blit(ext, (rect.left, rect.bottom - 2))
+    def _draw_stratified_cliff(self, rect: pygame.Rect, depth: int, mossy: bool) -> None:
+        """Acantilado rocoso 2.5D con estrías verticales y musgo colgante."""
+        cliff = pygame.Surface((rect.width, depth + 10), pygame.SRCALPHA)
+        # Sombra proyectada sobre el vacío
+        pygame.draw.rect(cliff, (4, 5, 11, 220), (4, depth, rect.width - 8, 9), border_radius=4)
+        # Masa de roca
+        pygame.draw.rect(cliff, (*ROCK_DARK, 255), (0, 0, rect.width, depth))
+        for x in range(4, rect.width - 4, 10):
+            col = ROCK_MID if (x // 10) % 2 == 0 else (26, 32, 40)
+            col_h = self._rng.randint(depth - 6, depth)
+            pygame.draw.rect(cliff, (*col, 240), (x, 0, 8, col_h))
+            if mossy and self._rng.random() < 0.55:
+                moss_h = self._rng.randint(3, 8)
+                pygame.draw.rect(cliff, (*MOSS_DARK, 230), (x, 0, 8, moss_h))
+                pygame.draw.line(cliff, (*MOSS_LIGHT, 200), (x + 1, 1), (x + 6, 1), 1)
+        self.terrain.blit(cliff, (rect.left, rect.bottom - 1))
 
-    def _render_recinto_floor(self, floor: pygame.Rect) -> None:
-        base = (41, 42, 53)
-        pygame.draw.rect(self.terrain, base, floor)
+    def _render_recinto_ruins(self, floor: pygame.Rect) -> None:
+        pygame.draw.rect(self.terrain, ROCK_MID, floor)
         self.terrain.set_clip(floor)
 
+        # Sillería de piedra antigua con parches de musgo en bordes
         tile_w, tile_h = 44, 30
         for row, y in enumerate(range(floor.top, floor.bottom, tile_h)):
             offset = (row % 2) * (tile_w // 2)
             for x in range(floor.left - offset, floor.right, tile_w):
                 delta = self._rng.randint(-4, 5)
-                tone = _clamp_rgb(base[0] + delta, base[1] + delta, base[2] + delta + 1)
+                col = _clamp_rgb(ROCK_MID[0] + delta, ROCK_MID[1] + delta + 2, ROCK_MID[2] + delta + 2)
                 tile = pygame.Rect(x + 1, y + 1, tile_w - 2, tile_h - 2)
-                pygame.draw.rect(self.terrain, tone, tile, border_radius=2)
-                # Bisel superior sutil
-                pygame.draw.line(
-                    self.terrain,
-                    _clamp_rgb(tone[0] + 8, tone[1] + 8, tone[2] + 9),
-                    (tile.left + 2, tile.top + 1),
-                    (tile.right - 3, tile.top + 1),
-                    1,
+                pygame.draw.rect(self.terrain, col, tile, border_radius=2)
+                pygame.draw.line(self.terrain, ROCK_LIGHT, (tile.left + 2, tile.top + 1), (tile.right - 3, tile.top + 1), 1)
+
+                # Parches de musgo cerca de los bordes exteriores de la isla
+                near_edge = (
+                    tile.top < floor.top + 38
+                    or tile.bottom > floor.bottom - 38
+                    or tile.left < floor.left + 36
                 )
-                # Grietas orgánicas ocasionales
-                if self._rng.random() < 0.22:
-                    cx = tile.left + self._rng.randint(8, tile.width - 10)
-                    cy = tile.top + self._rng.randint(6, tile.height - 8)
-                    pts = [
-                        (cx, cy),
-                        (cx + self._rng.randint(-6, 7), cy + self._rng.randint(4, 9)),
-                        (cx + self._rng.randint(-8, 8), cy + self._rng.randint(10, 16)),
-                    ]
-                    pygame.draw.lines(self.terrain, (31, 32, 41), False, pts, 1)
+                if near_edge and self._rng.random() < 0.48:
+                    mw = self._rng.randint(12, 26)
+                    mh = self._rng.randint(6, 14)
+                    mx = tile.left + self._rng.randint(2, max(2, tile.width - mw - 2))
+                    my = tile.top + self._rng.randint(2, max(2, tile.height - mh - 2))
+                    pygame.draw.rect(self.terrain, MOSS_DARK, (mx, my, mw, mh), border_radius=3)
+                    pygame.draw.rect(self.terrain, MOSS_MID, (mx + 1, my + 1, mw - 2, max(2, mh - 3)), border_radius=2)
 
-        # Círculo ritual tenue alrededor del punto de aparición (SPAWN)
-        spawn_pt = (round(SPAWN[0]), round(SPAWN[1]))
-        pygame.draw.circle(self.terrain, (49, 53, 66), spawn_pt, 34, width=1)
-        pygame.draw.polygon(self.terrain, (52, 57, 71), _diamond_points(spawn_pt, 24, 24), width=1)
-
-        # Hendidura energética sutil entre la Máquina Ancestral y el borde del Puente
-        mech_pt = (round(MECHANISM.position[0]), round(MECHANISM.position[1]))
-        joint_pt = (round(GATE.left) - 4, round(GATE.bottom) + 18)
-        pygame.draw.lines(self.terrain, (32, 36, 46), False, (mech_pt, (mech_pt[0], joint_pt[1]), joint_pt), 4)
+        # Plataforma ritual de inicio (Spawn)
+        sx, sy = round(SPAWN[0]), round(SPAWN[1])
+        pygame.draw.circle(self.terrain, ROCK_DARK, (sx, sy), 32)
+        pygame.draw.circle(self.terrain, GOLD_PATH_MID, (sx, sy), 30, width=2)
+        pygame.draw.polygon(self.terrain, MOSS_LIGHT, _diamond_points((sx, sy), 21, 21), width=1)
 
         self.terrain.set_clip(None)
-        self._draw_platform_border(floor, broken_edges=True)
+        self._draw_mossy_rim(floor)
 
-    def _render_templo_floor(self, floor: pygame.Rect) -> None:
-        base = (44, 47, 59)
-        pygame.draw.rect(self.terrain, base, floor)
+    def _render_templo_sanctuary(self, floor: pygame.Rect) -> None:
+        pygame.draw.rect(self.terrain, (44, 55, 66), floor)
         self.terrain.set_clip(floor)
 
-        # Sillería regular más refinada que el Recinto
-        tile_w, tile_h = 36, 36
-        for y in range(floor.top, floor.bottom, tile_h):
-            for x in range(floor.left, floor.right, tile_w):
-                delta = self._rng.randint(-2, 3)
-                tone = _clamp_rgb(base[0] + delta, base[1] + delta + 1, base[2] + delta + 2)
+        tile_w, tile_h = 37, 32
+        for row, y in enumerate(range(floor.top, floor.bottom, tile_h)):
+            for col_i, x in enumerate(range(floor.left, floor.right, tile_w)):
+                base = (50, 62, 74) if (row + col_i) % 2 == 0 else (42, 52, 63)
                 tile = pygame.Rect(x + 1, y + 1, tile_w - 2, tile_h - 2)
-                pygame.draw.rect(self.terrain, tone, tile)
-                pygame.draw.rect(self.terrain, (51, 55, 68), tile, width=1)
-
-        # Pasillo procesional central alineado con Puente (y=244..332) y Portón
-        corridor = pygame.Rect(floor.left, round(GATE.top), floor.width, round(GATE.bottom - GATE.top))
-        pygame.draw.rect(self.terrain, (49, 53, 66), corridor)
-        pygame.draw.line(self.terrain, (66, 73, 88), (corridor.left, corridor.top), (corridor.right, corridor.top), 1)
-        pygame.draw.line(self.terrain, (66, 73, 88), (corridor.left, corridor.bottom - 1), (corridor.right, corridor.bottom - 1), 1)
-
-        # Motivos geométricos incrustados en el eje central del Templo
-        cx = floor.centerx
-        cy = corridor.centery
-        pygame.draw.polygon(self.terrain, (63, 74, 86), _diamond_points((cx, cy), 44, 34), width=1)
-        pygame.draw.polygon(self.terrain, (58, 82, 89), _diamond_points((cx, cy), 26, 20), width=1)
-        pygame.draw.line(self.terrain, (58, 76, 84), (floor.left + 12, cy), (floor.right - 12, cy), 1)
+                pygame.draw.rect(self.terrain, base, tile)
+                if (row == 0 or row >= 10) and self._rng.random() < 0.45:
+                    pygame.draw.rect(self.terrain, MOSS_DARK, (tile.left + 3, tile.top + 3, tile.width - 6, 8), border_radius=2)
 
         self.terrain.set_clip(None)
-        self._draw_platform_border(floor, broken_edges=False)
+        self._draw_mossy_rim(floor)
 
-    def _render_horizonte_floor(self, floor: pygame.Rect) -> None:
-        base = (43, 47, 60)
-        pygame.draw.rect(self.terrain, base, floor)
+    def _render_horizonte_monolith(self, floor: pygame.Rect) -> None:
+        pygame.draw.rect(self.terrain, HORIZON_STONE, floor)
         self.terrain.set_clip(floor)
-
-        # Lajas radiales / concéntricas en torno al Portal del Velo (EXIT)
-        exit_rect = screen_rect(EXIT)
-        center = exit_rect.center
 
         for y in range(floor.top, floor.bottom, 32):
             for x in range(floor.left, floor.right, 32):
-                delta = self._rng.randint(-2, 3)
-                tone = _clamp_rgb(base[0] + delta, base[1] + delta, base[2] + delta + 2)
-                pygame.draw.rect(self.terrain, tone, (x + 1, y + 1, 30, 30))
+                pygame.draw.rect(self.terrain, (58, 60, 82), (x + 1, y + 1, 30, 30))
 
-        # Anillos rituales y líneas cardinales que enmarcan el Portal sin competir con su brillo
-        for radius, width in ((68, 1), (54, 2)):
-            pygame.draw.circle(self.terrain, (62, 68, 86), center, radius, width=width)
-        pygame.draw.polygon(self.terrain, (68, 72, 92), _diamond_points(center, 62, 62), width=1)
-
-        # Ejes de enfoque hacia el portal
-        pygame.draw.line(self.terrain, (64, 72, 90), (floor.left, center[1]), (exit_rect.left - 8, center[1]), 1)
-        pygame.draw.line(self.terrain, (64, 72, 90), (center[0], floor.top + 14), (center[0], exit_rect.top - 10), 1)
-        pygame.draw.line(self.terrain, (64, 72, 90), (center[0], exit_rect.bottom + 10), (center[0], floor.bottom - 14), 1)
+        # Santuario escalonado del Portal del Velo
+        exit_rect = screen_rect(EXIT)
+        center = exit_rect.center
+        pygame.draw.circle(self.terrain, (40, 42, 60), center, 68)
+        pygame.draw.circle(self.terrain, GOLD_PATH_MID, center, 68, width=2)
+        pygame.draw.circle(self.terrain, TURQUOISE_MID, center, 55, width=2)
+        pygame.draw.polygon(self.terrain, HORIZON_TRIM, _diamond_points(center, 62, 62), width=1)
 
         self.terrain.set_clip(None)
-        self._draw_platform_border(floor, broken_edges=False)
+        pygame.draw.rect(self.terrain, HORIZON_TRIM, floor, width=2)
 
-    def _draw_platform_border(self, floor: pygame.Rect, *, broken_edges: bool) -> None:
-        pygame.draw.rect(self.terrain, STONE_LIGHT, floor, width=1)
-        # Borde luminoso superior para lectura clara del límite con el vacío
-        pygame.draw.line(self.terrain, (108, 114, 128), (floor.left + 1, floor.top), (floor.right - 2, floor.top), 1)
-        if broken_edges:
-            # Muescas discretas en los bordes exteriores que no alteran la colisión
-            for _ in range(10):
-                ny = self._rng.randint(floor.top + 18, floor.bottom - 18)
-                pygame.draw.line(self.terrain, VOID_BOTTOM, (floor.right - 1, ny), (floor.right - 3, ny + 2), 2)
+    def _draw_mossy_rim(self, floor: pygame.Rect) -> None:
+        """Borde de plataforma con piedra iluminada y brotes de musgo."""
+        pygame.draw.rect(self.terrain, ROCK_HIGHLIGHT, floor, width=2)
+        for x in range(floor.left + 8, floor.right - 14, 24):
+            if self._rng.random() < 0.65:
+                w = self._rng.randint(10, 18)
+                pygame.draw.rect(self.terrain, MOSS_MID, (x, floor.top - 1, w, 4), border_radius=1)
+                pygame.draw.line(self.terrain, MOSS_LIGHT, (x + 1, floor.top), (x + w - 2, floor.top), 1)
+            if self._rng.random() < 0.65:
+                w = self._rng.randint(10, 18)
+                pygame.draw.rect(self.terrain, MOSS_MID, (x, floor.bottom - 3, w, 4), border_radius=1)
 
     # ------------------------------------------------------------------
-    # 3. Muros arquitectónicos y ruinas (respetan exactamente WALLS)
+    # 3. Senderos dorados de sillería (como en la referencia)
     # ------------------------------------------------------------------
-    def _build_ruin_walls(self) -> None:
-        shadow_layer = pygame.Surface(self.size, pygame.SRCALPHA)
+    def _build_golden_paths(self) -> None:
+        """Dibuja caminos dorados empedrados que guían el recorrido natural del jugador."""
+        # Camino en el Recinto: desde Spawn hacia el centro y entrada del Puente
+        recinto_segments = (
+            pygame.Rect(round(SPAWN[0]) + 24, 272, 165, 32),
+            pygame.Rect(245, 220, 32, 130),
+            pygame.Rect(245, 272, round(GATE.left) - 245, 32),
+            # Ramal hacia la Máquina Ancestral
+            pygame.Rect(350, 304, 30, round(MECHANISM.position[1]) - 304),
+        )
+        for seg in recinto_segments:
+            self._draw_gold_cobble_strip(seg)
+
+        # Pasarela dorada central en el Templo (Puente -> Portón)
+        templo_bridge_walk = pygame.Rect(
+            round(GATE.right),
+            round(GATE.top) + 18,
+            round(BRIDGE.left - GATE.right),
+            round(GATE.bottom - GATE.top) - 36,
+        )
+        self._draw_gold_cobble_strip(templo_bridge_walk)
+
+        # Ramales del Templo hacia Plano, Soportes y Contrapeso
+        for target in (PLAN.position, INSPECTION.position, LOAD_TEST.position):
+            tx, ty = round(target[0]), round(target[1])
+            cy = 288
+            top_y, bot_y = min(ty, cy), max(ty, cy)
+            self._draw_gold_cobble_strip(pygame.Rect(tx - 11, top_y, 22, bot_y - top_y))
+
+        # Camino de llegada en el Horizonte (Portón -> Portal)
+        exit_rect = screen_rect(EXIT)
+        horizonte_walk = pygame.Rect(
+            round(BRIDGE.right),
+            272,
+            exit_rect.left - round(BRIDGE.right),
+            32,
+        )
+        self._draw_gold_cobble_strip(horizonte_walk)
+
+    def _draw_gold_cobble_strip(self, rect: pygame.Rect) -> None:
+        if rect.width <= 0 or rect.height <= 0:
+            return
+        pygame.draw.rect(self.terrain, GOLD_PATH_DARK, rect)
+        self.terrain.set_clip(rect)
+        step = 14
+        for y in range(rect.top, rect.bottom, step):
+            for x in range(rect.left, rect.right, step):
+                tone = GOLD_PATH_MID if ((x + y) // step) % 2 == 0 else GOLD_PATH_LIGHT
+                pygame.draw.rect(self.terrain, tone, (x + 1, y + 1, step - 2, step - 2), border_radius=2)
+        self.terrain.set_clip(None)
+        pygame.draw.rect(self.terrain, (92, 76, 42), rect, width=1)
+
+    # ------------------------------------------------------------------
+    # 4. Estanque / foso de energía turquesa en el Templo (inspirado en el centro de la ref.)
+    # ------------------------------------------------------------------
+    def _build_temple_turqoise_basin(self) -> None:
+        """Crea dos estanques luminosos turquesa flanqueando la pasarela del Templo."""
+        templo_left = round(GATE.right) + 18
+        templo_w = round(BRIDGE.left - GATE.right) - 36
+
+        basins = (
+            pygame.Rect(templo_left, round(BOUNDS.top) + 22, templo_w, 96),
+            pygame.Rect(templo_left, round(GATE.bottom) + 26, templo_w, 96),
+        )
+        for basin in basins:
+            # Marco de piedra esculpida
+            pygame.draw.rect(self.terrain, ROCK_DARK, basin.inflate(6, 6), border_radius=3)
+            pygame.draw.rect(self.terrain, TURQUOISE_DEEP, basin)
+            inner = basin.inflate(-10, -10)
+            pygame.draw.rect(self.terrain, TURQUOISE_MID, inner)
+            core = inner.inflate(-16, -16)
+            pygame.draw.rect(self.terrain, (64, 168, 174), core)
+            # Ondas luminosas en el agua
+            for wy in range(core.top + 6, core.bottom - 4, 14):
+                pygame.draw.line(self.terrain, TURQUOISE_GLOW, (core.left + 8, wy), (core.right - 8, wy), 1)
+            pygame.draw.rect(self.terrain, ROCK_HIGHLIGHT, basin, width=2)
+
+        # Redibujar los caminos dorados del Templo encima de los estanques para que parezcan puentes de piedra sobre el agua
+        for target in (PLAN.position, INSPECTION.position, LOAD_TEST.position):
+            tx, ty = round(target[0]), round(target[1])
+            cy = 288
+            top_y, bot_y = min(ty, cy), max(ty, cy)
+            self._draw_gold_cobble_strip(pygame.Rect(tx - 12, top_y, 24, bot_y - top_y))
+
+    # ------------------------------------------------------------------
+    # 5. Muros escalonados, arcos y zigurats (respetan exactamente WALLS)
+    # ------------------------------------------------------------------
+    def _build_ruin_walls_and_ziggurats(self) -> None:
+        shadows = pygame.Surface(self.size, pygame.SRCALPHA)
+        for wall in WALLS:
+            r = screen_rect(wall)
+            pygame.draw.rect(shadows, (5, 7, 13, 155), (r.left + 6, r.top + 6, r.width + 6, r.height + 5), border_radius=3)
+        self.terrain.blit(shadows, (0, 0))
 
         for wall in WALLS:
-            rect = screen_rect(wall)
-            # Sombra proyectada hacia la derecha y abajo
-            shadow_rect = pygame.Rect(rect.left + 4, rect.top + 4, rect.width + 4, rect.height + 3)
-            pygame.draw.rect(shadow_layer, SHADOW_RGBA, shadow_rect, border_radius=2)
-
-            is_gate_wall = round(wall.left) == round(GATE.left)
-            if is_gate_wall:
-                self._draw_broken_pillar_wall(rect)
+            r = screen_rect(wall)
+            if round(wall.left) == round(GATE.left):
+                self._draw_mossy_stone_wall(r)
             else:
-                self._draw_temple_buttress_wall(rect)
+                self._draw_stepped_temple_wall(r)
 
-        self.terrain.blit(shadow_layer, (0, 0))
+    def _draw_mossy_stone_wall(self, rect: pygame.Rect) -> None:
+        front_h = 14
+        top_r = pygame.Rect(rect.left, rect.top, rect.width, max(8, rect.height - front_h))
+        front_r = pygame.Rect(rect.left, top_r.bottom, rect.width, rect.bottom - top_r.bottom)
 
-    def _draw_broken_pillar_wall(self, rect: pygame.Rect) -> None:
-        """Muros estrechos junto al Puente: mampostería quebrada y refuerzos de piedra."""
-        pygame.draw.rect(self.terrain, STONE_MID, rect)
-        block_h = 22
-        for idx, y in enumerate(range(rect.top, rect.bottom, block_h)):
-            h = min(block_h, rect.bottom - y)
-            shade = 4 if idx % 2 == 0 else -4
-            col = _clamp_rgb(STONE_MID[0] + shade, STONE_MID[1] + shade, STONE_MID[2] + shade)
-            pygame.draw.rect(self.terrain, col, (rect.left + 1, y + 1, rect.width - 2, max(1, h - 2)))
-            pygame.draw.line(self.terrain, STONE_DARK, (rect.left, y), (rect.right - 1, y), 1)
-            # Detalle de talla diagonal
-            if h >= 14:
-                pygame.draw.line(
-                    self.terrain,
-                    STONE_LIGHT,
-                    (rect.left + 5, y + 5),
-                    (rect.right - 6, y + h - 6),
-                    1,
-                )
-        pygame.draw.rect(self.terrain, STONE_LIGHT, rect, width=2)
-        # Remate en el extremo que da al paso del puente
-        cap_y = rect.bottom - 8 if rect.bottom <= GATE.top + 2 else rect.top
-        pygame.draw.rect(self.terrain, (96, 102, 118), (rect.left - 1, cap_y, rect.width + 2, 8))
+        pygame.draw.rect(self.terrain, ROCK_LIGHT, top_r)
+        for y in range(top_r.top + 16, top_r.bottom - 4, 20):
+            pygame.draw.line(self.terrain, ROCK_MID, (top_r.left + 2, y), (top_r.right - 3, y), 2)
+            if self._rng.random() < 0.6:
+                pygame.draw.rect(self.terrain, MOSS_MID, (top_r.left + 4, y - 2, 14, 4))
 
-    def _draw_temple_buttress_wall(self, rect: pygame.Rect) -> None:
-        """Muros anchos junto al Portón: contrafuertes monumentales con canal central."""
-        pygame.draw.rect(self.terrain, (52, 56, 69), rect)
-        # Canal arquitectónico central (mantiene la lectura del doble muro del Templo)
-        channel = pygame.Rect(rect.centerx - 4, rect.top + 2, 8, rect.height - 4)
-        pygame.draw.rect(self.terrain, (26, 29, 40), channel)
+        pygame.draw.rect(self.terrain, ROCK_DARK, front_r)
+        pygame.draw.line(self.terrain, ROCK_HIGHLIGHT, (front_r.left, front_r.top), (front_r.right - 1, front_r.top), 2)
+        pygame.draw.rect(self.terrain, ROCK_HIGHLIGHT, rect, width=2)
 
-        for y in range(rect.top + 12, rect.bottom - 10, 26):
-            # Ménsulas laterales
-            pygame.draw.rect(self.terrain, STONE_MID, (rect.left + 4, y - 5, 16, 10), border_radius=1)
-            pygame.draw.rect(self.terrain, STONE_MID, (rect.right - 20, y - 5, 16, 10), border_radius=1)
-            # Rombo grabado sobre el canal
-            pygame.draw.polygon(self.terrain, STONE_LIGHT, _diamond_points((rect.centerx, y), 11, 5), width=1)
+    def _draw_stepped_temple_wall(self, rect: pygame.Rect) -> None:
+        """Muros monumentales tipo pirámide escalonada con canal turquesa y braseros."""
+        front_h = 14
+        top_r = pygame.Rect(rect.left, rect.top, rect.width, max(8, rect.height - front_h))
+        front_r = pygame.Rect(rect.left, top_r.bottom, rect.width, rect.bottom - top_r.bottom)
 
-        pygame.draw.rect(self.terrain, STONE_LIGHT, rect, width=2)
+        pygame.draw.rect(self.terrain, (78, 92, 106), top_r)
+        # Canal energético central
+        pygame.draw.rect(self.terrain, TURQUOISE_DEEP, (rect.centerx - 5, rect.top + 2, 10, rect.height - 4))
+        pygame.draw.line(self.terrain, TURQUOISE_GLOW, (rect.centerx, rect.top + 4), (rect.centerx, rect.bottom - 5), 1)
+
+        # Terrazas escalonadas laterales
+        for y in range(top_r.top + 12, top_r.bottom - 8, 24):
+            pygame.draw.rect(self.terrain, ROCK_HIGHLIGHT, (rect.left + 5, y - 4, 20, 9), border_radius=1)
+            pygame.draw.rect(self.terrain, ROCK_HIGHLIGHT, (rect.right - 25, y - 4, 20, 9), border_radius=1)
+            pygame.draw.rect(self.terrain, MOSS_MID, (rect.left + 6, y + 4, 16, 3))
+            pygame.draw.rect(self.terrain, MOSS_MID, (rect.right - 22, y + 4, 16, 3))
+
+        pygame.draw.rect(self.terrain, ROCK_DARK, front_r)
+        pygame.draw.line(self.terrain, GOLD_PATH_LIGHT, (front_r.left, front_r.top), (front_r.right - 1, front_r.top), 2)
+        pygame.draw.rect(self.terrain, ROCK_HIGHLIGHT, rect, width=2)
 
     # ------------------------------------------------------------------
-    # 4. Pedestales y marcos sutiles bajo los puntos de interés
+    # 6. Altares y bases arquitectónicas para objetos clave
     # ------------------------------------------------------------------
-    def _build_landmark_pedestals(self) -> None:
-        """Añade zócalos discretos bajo objetos fijos sin parecer objetos extra."""
-        pedestal_layer = pygame.Surface(self.size, pygame.SRCALPHA)
-        for landmark, radius in (
-            (EVIDENCE, 16),
-            (MECHANISM, 24),
-            (PLAN, 18),
-            (INSPECTION, 19),
-            (LOAD_TEST, 19),
+    def _build_landmark_altars(self) -> None:
+        for landmark, radius, rim_color in (
+            (EVIDENCE, 17, GOLD_PATH_LIGHT),
+            (MECHANISM, 25, TURQUOISE_GLOW),
+            (PLAN, 18, GOLD_PATH_LIGHT),
+            (INSPECTION, 19, TURQUOISE_GLOW),
+            (LOAD_TEST, 19, GOLD_PATH_LIGHT),
         ):
             cx, cy = round(landmark.position[0]), round(landmark.position[1])
-            pygame.draw.circle(pedestal_layer, (24, 27, 36, 130), (cx, cy + 3), radius)
-            pygame.draw.polygon(
-                pedestal_layer,
-                (*STONE_LIGHT, 75),
-                _diamond_points((cx, cy), radius, radius),
-                width=1,
-            )
-        self.terrain.blit(pedestal_layer, (0, 0))
+            pygame.draw.circle(self.terrain, ROCK_DARK, (cx, cy + 2), radius + 3)
+            pygame.draw.circle(self.terrain, ROCK_MID, (cx, cy), radius)
+            pygame.draw.circle(self.terrain, rim_color, (cx, cy), radius, width=2)
+            pygame.draw.polygon(self.terrain, rim_color, _diamond_points((cx, cy), radius - 5, radius - 5), width=1)
 
     # ------------------------------------------------------------------
-    # 5. Capa opcional de primer plano (no obstruye personaje ni etiquetas)
+    # 7. Iluminación ambiental (halos cálidos de braseros y brillo turquesa)
     # ------------------------------------------------------------------
-    def _build_foreground_details(self) -> None:
-        """Viñeta sutil y remates de columnas en bordes superiores/inferiores."""
-        # Cornisas en los bordes externos de BOUNDS que enmarcan el escenario
-        bounds_rect = screen_rect(BOUNDS)
+    def _build_ambient_lighting(self) -> None:
+        light_layer = pygame.Surface(self.size, pygame.SRCALPHA)
+
+        # Braseros encendidos en las esquinas de los muros de piedra
+        torches = [
+            (round(GATE.left) + 18, round(GATE.top) - 10),
+            (round(GATE.left) + 18, round(GATE.bottom) + 10),
+            (round(BRIDGE.left) + 16, round(BRIDGE.top) - 10),
+            (round(BRIDGE.right) - 16, round(BRIDGE.top) - 10),
+            (round(BRIDGE.left) + 16, round(BRIDGE.bottom) + 10),
+            (round(BRIDGE.right) - 16, round(BRIDGE.bottom) + 10),
+        ]
+        for tx, ty in torches:
+            # Halo cálido radial
+            for r, alpha in ((28, 18), (18, 34), (10, 65)):
+                pygame.draw.circle(light_layer, (*TORCH_AMBER, alpha), (tx, ty), r)
+            # Base del brasero y llama
+            pygame.draw.rect(self.terrain, ROCK_DARK, (tx - 4, ty - 2, 8, 6))
+            pygame.draw.polygon(self.terrain, TORCH_AMBER, ((tx, ty - 7), (tx + 3, ty - 2), (tx - 3, ty - 2)))
+
+        # Brillo ambiental turquesa sobre el estanque del Templo y el santuario del Portal
+        exit_center = screen_rect(EXIT).center
+        for r, alpha in ((78, 16), (56, 26)):
+            pygame.draw.circle(light_layer, (*TURQUOISE_GLOW, alpha), exit_center, r)
+
+        self.terrain.blit(light_layer, (0, 0))
+
+    # ------------------------------------------------------------------
+    # 8. Detalles de primer plano (ramas/musgo en marcos superiores)
+    # ------------------------------------------------------------------
+    def _build_foreground_canopy(self) -> None:
+        bounds = screen_rect(BOUNDS)
         for wall in WALLS:
-            rect = screen_rect(wall)
-            if rect.top == bounds_rect.top:
-                pygame.draw.rect(
-                    self.foreground,
-                    (74, 80, 96, 175),
-                    (rect.left - 2, rect.top - 2, rect.width + 4, 6),
-                    border_radius=1,
-                )
+            r = screen_rect(wall)
+            if r.top == bounds.top:
+                pygame.draw.rect(self.foreground, (*ROCK_HIGHLIGHT, 210), (r.left - 2, r.top - 2, r.width + 4, 6), border_radius=2)
+                pygame.draw.rect(self.foreground, (*MOSS_MID, 190), (r.left, r.top - 2, r.width // 2, 4), border_radius=1)
 
 
 # ----------------------------------------------------------------------
 # Preview ejecutable independiente (960 x 540)
 # ----------------------------------------------------------------------
 def _draw_preview_overlay(screen: pygame.Surface, scenery: Scenery, show_guides: bool) -> None:
-    """Dibuja referencias de comprobación visual únicamente en modo preview."""
     from game.ruins import (
         CLUE_COLOR,
         MEMORY_COLOR,
-        MUTED,
         OPEN_COLOR,
         TEXT,
         diamond,
@@ -415,48 +486,43 @@ def _draw_preview_overlay(screen: pygame.Surface, scenery: Scenery, show_guides:
         draw_veil,
     )
 
-    # Obstáculos y portal en estado abierto para inspeccionar continuidad visual
     draw_veil(screen, screen_rect(EXIT), 0.25, active=True)
     draw_lift_bridge(screen, screen_rect(GATE), raised=False, progress=0.0)
     draw_temple_gate(screen, screen_rect(BRIDGE), closed=False, progress=1.0)
 
-    font = pygame.font.Font(None, 20)
-    zones = (
+    font = pygame.font.Font(None, 21)
+    for title, pos in (
         ("Recinto del Olvido", (34, 107)),
         ("Templo de las Certezas", (512, 107)),
-        ("Horizonte desconocido", (780, 107)),
-    )
-    for title, pos in zones:
-        surf = font.render(title, True, MUTED)
-        screen.blit(surf, pos)
+        ("Horizonte desconocido", (782, 107)),
+    ):
+        screen.blit(font.render(title, True, TEXT), pos)
 
-    # Puntos de interés referenciales
-    markers = (
-        (SPAWN, OPEN_COLOR, "Spawn"),
+    for pos, color, name in (
+        (SPAWN, OPEN_COLOR, "Inicio"),
         (EVIDENCE.position, CLUE_COLOR, "Vestigio"),
         (MECHANISM.position, CLUE_COLOR, "Máquina"),
         (PLAN.position, CLUE_COLOR, "Plano"),
         (INSPECTION.position, OPEN_COLOR, "Soportes"),
         (LOAD_TEST.position, OPEN_COLOR, "Contrapeso"),
-    )
-    for pos, color, name in markers:
+    ):
         pt = (round(pos[0]), round(pos[1]))
         diamond(screen, color, pt, 8, 8, 2)
         lbl = font.render(name, True, TEXT)
-        screen.blit(lbl, (pt[0] - lbl.get_width() // 2, pt[1] + 12))
+        screen.blit(lbl, (pt[0] - lbl.get_width() // 2, pt[1] + 15))
 
     if show_guides:
         guide = pygame.Surface(scenery.size, pygame.SRCALPHA)
         pygame.draw.rect(guide, (112, 225, 206, 180), screen_rect(BOUNDS), width=1)
         for wall in WALLS:
-            pygame.draw.rect(guide, (237, 159, 135, 95), screen_rect(wall))
+            pygame.draw.rect(guide, (237, 159, 135, 90), screen_rect(wall))
             pygame.draw.rect(guide, (237, 159, 135, 220), screen_rect(wall), width=1)
         pygame.draw.rect(guide, (*MEMORY_COLOR, 180), screen_rect(GATE), width=1)
         pygame.draw.rect(guide, (*MEMORY_COLOR, 180), screen_rect(BRIDGE), width=1)
         screen.blit(guide, (0, 0))
 
     bar = font.render(
-        "Preview E07-C (960x540)  |  G: Hitboxes/Guías  |  S: Guardar captura PNG  |  Esc: Salir",
+        "Preview E07-C (960x540)  |  G: Mostrar/ocultar hitboxes  |  S: Guardar PNG  |  Esc: Salir",
         True,
         TEXT,
     )
@@ -481,7 +547,7 @@ def run_preview(capture_path: Path | None = None) -> None:
             pygame.image.save(screen, str(guides_path))
             return
 
-        show_guides = True
+        show_guides = False
         clock = pygame.time.Clock()
         while True:
             clock.tick(60)
