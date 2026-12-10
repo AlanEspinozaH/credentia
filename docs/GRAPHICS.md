@@ -1,4 +1,4 @@
-# Gráficos de personajes y puente orbital
+# Gráficos de personajes y estructuras
 
 ## Diseños y procedencia
 
@@ -37,10 +37,46 @@ La vista compone primero el terreno y el puente orbital. Los dos tramos de muro 
 
 La máquina conserva el conector al puente y la interpolación de su palanca. El color y el glifo `+` o `×` siguen la disponibilidad real, incluso durante el cierre diferido. La rotación individual de las piedras, las trayectorias Bézier y el ensamblaje escalonado siguen como propuestas. [Detalle del puente y la preview](E07_D1_BRIDGE.md)
 
+## Sello de las Certezas · E07-D4
+
+`game/seal.py` rasteriza la sillería de 70 × 88, las caras de una hoja, su reflejo vertical y el marco una vez por vista. Con `bridge_solid`, una espina de piedra bloquea el centro de arriba abajo. En el primer fotograma abierto queda libre el carril horizontal y las hojas terminan de retraerse junto al marco. Los glifos indican los primeros tres apoyos. El cierre diferido usa bordes ámbar discontinuos y mantiene libre el carril mientras el mundo lo permita.
+
+| Técnica | Fundamento, implementación y lectura |
+| --- | --- |
+| Simetría y traslación | La hoja opuesta se refleja con `y′ = h − 1 − y` en su superficie local. Las dos se desplazan en sentidos opuestos mediante `(x, y) → (x, y ± d)`. La distancia visible está acotada por el rectángulo del Sello. El gesto lee como la retirada de dos piezas de piedra. |
+| Interpolación | `u` avanza con `dt / 0,64` al abrirse y retrocede con `dt / 0,45` al cerrarse, acotado a `[0,1]`. `3u² − 2u³` tiene pendiente cero en los extremos y suaviza las traslaciones. La sección central cambia inmediatamente con el estado físico. |
+| Rotación alrededor del pivote | El grabado del núcleo usa cuatro vértices `pᵢ = c + 7(cos(θ + iπ/2), sin(θ + iπ/2))`. Equivale a `c + Rθ(pᵢ⁰ − c)`, con filas de `Rθ` dadas por `(cos θ, −sin θ)` y `(sin θ, cos θ)`. `θ` sigue el número de apoyos con una velocidad de un paso cada 0,28 s. La segunda talla y el giro parcial anticipan la transformación mientras el portón bloquea. |
+| Material y rasterización | Superposición de polígonos opacos, sombreado por caras, muesca de un píxel y glifos del dintel. La silueta utiliza una luz fija y el redondeo a píxeles puede repetir posiciones entre fotogramas. |
+
+## Portal del Velo · E07-E
+
+`game/portal.py` dibuja el marco de piedra y el espejo dentro de `screen_rect(EXIT)`, de 83 × 84. El módulo recibe la conjunción de los consensos de P1 y P2. La pérdida cambia el interior, el borde y el glifo en el mismo fotograma y disipa el reflejo violeta durante 0,9 s. Al activarse, el borde y el rombo son inmediatos y las ondas y motas ganan intensidad durante 0,68 s. La partida conserva el desenlace existente.
+
+| Técnica | Fundamento, implementación y lectura |
+| --- | --- |
+| Elipse paramétrica y sombreado | `p(θ) = c + (rₓ cos θ, rᵧ sin θ)`. Veinte ángulos generan los sillares entre dos elipses. Se asignan tres valores de piedra con el coseno de la diferencia entre el ángulo de cada sillar y la dirección de luz aparente. Una silueta desplazada cinco píxeles hacia abajo muestra espesor. |
+| Gradiente y reflejos | Dos superficies precalculadas usan once bandas elípticas y colores `C(t) = (1 − t)C₀ + tC₁`. Un arco tenue deriva con `sin(2πφ)` y hace visible el espejo en reposo. Con actividad aparecen tres ondas elípticas, cuyo tamaño aumenta mientras baja su opacidad. |
+| Máscara y alfa | Una máscara elíptica binaria precalculada multiplica el alfa de la capa de reflejos mediante `BLEND_RGBA_MULT`. Quedan píxeles de efecto solo dentro del espejo. Al componer sobre el gradiente, `C = αCₑ + (1 − α)C_f`. El marco y el aviso luminoso se conservan legibles alrededor. |
+| Partículas deterministas | Nueve motas usan ángulos espaciados y radio periódico hacia el centro. `φ = (φ + dt / 12) mod 1` conserva la fase al alternar la disponibilidad. El reinicio recupera la misma distribución. La máscara binaria y la paleta por bandas producen bordes discretos apropiados para la escala lógica. |
+
+## Ejecución y composición
+
+```powershell
+.\.venv\Scripts\python.exe -m experiments.seal_preview
+.\.venv\Scripts\python.exe -m experiments.portal_preview
+.\.venv\Scripts\python.exe main.py
+```
+
+En la preview del Sello, **0–5** fija los apoyos y **Espacio** ocupa o despeja el paso. En la preview del Portal, **1** y **2** alternan cada consenso. Ambas ofrecen **R** para reiniciar, **Esc** para salir y vistas de 1× y 3×. La vista principal actualiza las tres estructuras después de `World.update` y antes de presentarlas. Con el desenlace visible, sincroniza la disponibilidad con `dt = 0`.
+
+La comparación aislada de E07-C reutiliza el santuario concéntrico de `Scenery.terrain` y coloca el primer plano de `Scenery.foreground` sobre la escena compuesta. El marco nuevo cabe dentro del santuario, que conserva sus tonos ambientales. Quedan por evaluar con Maurizio la lectura del anillo ambiental turquesa cuando el Portal está latente y la integración de las capas con el resto de la partida. [Guía de arte](ART_DIRECTION.md)
+
 ## Revisión
 
 Se inspeccionaron la hoja de referencia y las capturas nativas de Windows a 960 × 540, incluidas las escenas con diálogo, apoyo, partículas y el cruce del puente. Los archivos temporales están en `.pytest_cache/credentia-e07b/`, una carpeta excluida por Git.
 
 Para E07-D2 se revisó una hoja de contacto de la partida con vídeo virtual de SDL a 960 × 540. Incluye el cruce, el cierre diferido, el desensamblaje y la relación visual con la máquina. Las 118 pruebas iniciales y las 126 de la integración pasaron. Las capturas y el MP4 están en `.pytest_cache/credentia-e07d2/`.
+
+Para E07-D4 y E07-E se revisaron las vistas 1× y 3×, el primer fotograma abierto, el cierre diferido, el Portal latente y activo y la escena conjunta. Las capturas guionadas con SDL, la hoja de coherencia y el MP4 están en `.pytest_cache/credentia-e07-seal-portal/`. Pasaron 141 pruebas con el Sello integrado y 145 con ambas estructuras. Queda pendiente la validación de legibilidad con jugadores.
 
 Queda pendiente revisar con el autor la legibilidad de los accesorios a tamaño de juego, la cadencia de la marcha y las siluetas definitivas. Si dos personajes comparten posición, el sprite dibujado al final puede cubrir al otro. Esto se deriva del orden de profundidad y del solapamiento que ya permite el mundo.
