@@ -7,7 +7,7 @@ from game.bridge import BridgeView
 from game.characters import CharacterSprites, TravelAnimation, depth_order
 from game.display import GameDisplay
 from game.feedback import Feedback, LOSS_COLOR, SUPPORT_COLOR
-from game.introduction import TITLES as INTRO_TITLES, draw_illustration
+from game.introduction import TITLES as INTRO_TITLES, IntroductionCards, draw_dialogue_card
 from game.persuasion import EVIDENCE_NAME, OBSERVATION_RADIUS, PLAN_NAME, PROFILES, Action
 from game.portal import PortalView
 from game.ruins import (
@@ -67,6 +67,8 @@ class View:
         self.panel = pygame.Surface((408, 340), pygame.SRCALPHA)
         self.panel.fill((*BACKGROUND, 249))
         self.feedback = Feedback(WINDOW_SIZE, self.small)
+        self.intro_elapsed = 0.0
+        self.intro_cards: IntroductionCards | None = None
         self.show_observation_radius = False
         self.reset_animation()
 
@@ -435,25 +437,17 @@ class View:
         self.label("F11  Pantalla completa", (620, 31), self.small, MUTED, right=True)
         self.label(self.feedback.sound.status, (820, 31), self.small, MUTED, right=True)
         self.label(f"{page + 1}/{len(INTRO_TITLES)}", (908, 29), self.medium, MUTED, right=True)
-        card = (52, 70, 856, 385)
-        pygame.draw.rect(self.screen, BACKGROUND, card, border_radius=9)
-        pygame.draw.rect(self.screen, WALL, card, width=1, border_radius=9)
-        self.label(INTRO_TITLES[page], (82, 119), self.large)
-        draw_illustration(self.screen, page)
-        if page == 0:
-            self.paragraph("Despiertas entre ruinas suspendidas sobre el vacío. Un extraño portal parece ser tu única salida.",
-                           (82, 182), self.medium, 365)
-            self.label("Portal del Velo", (793, 263), self.small, MEMORY_COLOR, center=True)
-        elif page == 1:
-            self.paragraph("Cuando tres habitantes creen en lo mismo, la realidad se transforma. Explora y conversa con ellos para conseguir su apoyo.",
-                           (82, 182), self.medium, 365)
-            self.label("«Tres personas hacen un tigre»", (82, 332), self.medium, CLUE_COLOR)
-        elif page == 2:
-            self.paragraph("Primero baja el puente. Después abre el portón del templo.",
-                           (82, 182), self.medium, 365)
-            self.label("Puente", (695, 151), self.medium, CLUE_COLOR, center=True)
-            self.label("Portón", (695, 293), self.medium, CLUE_COLOR, center=True)
+        last_page = page == len(INTRO_TITLES) - 1
+        if not last_page:
+            if self.intro_cards is None:
+                self.intro_cards = IntroductionCards()
+            self.intro_cards.draw(self.screen, page, self.intro_elapsed)
         else:
+            card = (52, 70, 856, 385)
+            pygame.draw.rect(self.screen, BACKGROUND, card, border_radius=9)
+            pygame.draw.rect(self.screen, WALL, card, width=1, border_radius=9)
+            self.label(INTRO_TITLES[page], (82, 119), self.large)
+            draw_dialogue_card(self.screen)
             self.paragraph("Pulsa Tab durante una conversación para cambiar la creencia que intentas defender.",
                            (82, 167), self.medium, 365)
             controls = ("WASD o flechas  Mover", "E  Interactuar    ·    Tab  Cambiar creencia",
@@ -478,7 +472,6 @@ class View:
                 color, symbol, _ = BELIEF_STYLE[belief]
                 self.label(f"{symbol} {name}", (x, 398), self.small, color, center=True)
 
-        last_page = page == len(INTRO_TITLES) - 1
         action = "Comenzar partida" if last_page else "Enter / Espacio  Continuar"
         width, height = self.medium.size(action)
         button = pygame.Rect(0, 0, width + 48, height + 20)
@@ -562,6 +555,7 @@ def run() -> None:
 
         while True:
             dt = frame_clock.tick(60) / 1000
+            previous_page = page
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     return
@@ -621,6 +615,7 @@ def run() -> None:
                         world.choose_action(actions[index])
 
             if world is None:
+                view.intro_elapsed = view.intro_elapsed + dt if page == previous_page else 0.0
                 view.draw_menu(page)
             else:
                 before = (world.player.x, world.player.y)

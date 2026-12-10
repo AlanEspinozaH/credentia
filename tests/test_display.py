@@ -86,10 +86,12 @@ def test_f11_and_resize_preserve_the_game_dialogue_feedback_and_clock(monkeypatc
         if menu_frames == 1:
             assert pygame.display.get_window_size() == LOGICAL and not displays[0].fullscreen
             assert pygame.display.get_surface().get_flags() & pygame.RESIZABLE
-            press(pygame.K_F11)
+            assert not view.feedback.sound.muted
+            press(pygame.K_F11, pygame.K_m)
         else:
             assert menu_frames == 2 and displays[0].fullscreen
-            press(pygame.K_F11, pygame.K_s)
+            assert view.feedback.sound.muted
+            press(pygame.K_F11, pygame.K_m, pygame.K_s)
 
     def check_game(view, current):
         nonlocal game_frames
@@ -100,6 +102,7 @@ def test_f11_and_resize_preserve_the_game_dialogue_feedback_and_clock(monkeypatc
         a = npc(world, "A")
         if game_frames == 1:
             assert not displays[0].fullscreen and world.time_left == DURATION
+            assert not view.feedback.sound.muted
             displays[0]._window.size = (1280, 720)
             world.player.x, world.player.y = a.position
             press(pygame.K_e, pygame.K_2)

@@ -3,8 +3,12 @@ import pytest
 
 from game import prototype
 from game.beliefs import Belief, Proposition
+from game.bridge import VOID as BRIDGE_VOID
+from game.introduction import FRAME
+from game.introduction_art import CONSENSUS_CYCLE
 from game.persuasion import Action
-from game.ruins import VOID, draw_lift_bridge, draw_temple_gate
+from game.ruins import CLOSED_COLOR, VOID, draw_lift_bridge, draw_temple_gate
+from game.seal import PAVING
 from game.world import BOUNDS, DURATION, EVIDENCE, EXIT, GATE, INSPECTION, LOAD_TEST, MECHANISM, PLAN, Result, World
 from test_e02 import Clock, act, npc, use_object, walk
 from test_e03 import explore_and_return, fragment_route
@@ -91,6 +95,7 @@ def test_game_loop_menu_tab_journal_loss_restart_and_victory(monkeypatch):
     labels = set()
     bridge_updates = []
     other_updates = []
+    game_bridge = None
     frames = 0
     flip = pygame.display.flip
     label = prototype.View.label
@@ -99,9 +104,12 @@ def test_game_loop_menu_tab_journal_loss_restart_and_victory(monkeypatch):
 
     def capture_bridge(bridge, dt, supports, solid):
         update_bridge(bridge, dt, supports, solid)
-        bridge_updates.append((bridge.supports, bridge.solid, dt, bridge.phase))
+        if bridge is game_bridge:
+            bridge_updates.append((bridge.supports, bridge.solid, dt, bridge.phase))
 
     def capture_other_structures(view, world, dt):
+        nonlocal game_bridge
+        game_bridge = view.bridge
         animate(view, world, dt)
         other_updates.append((view.seal.supports, view.seal.solid, view.seal.opening,
                               view.portal.active, view.portal.phase, dt))
@@ -220,6 +228,8 @@ def test_intro_navigation_and_restart_only_run_the_clock_in_game(monkeypatch, sk
         assert not worlds
         expected, key = decisions[len(pages)]
         assert page == expected
+        if pages and pages[-1] != page:
+            assert view.intro_elapsed == 0
         pages.append(page)
         clock.now += 200
         press(key)
@@ -241,6 +251,62 @@ def test_intro_navigation_and_restart_only_run_the_clock_in_game(monkeypatch, sk
     monkeypatch.setattr(prototype.View, "draw", check_game)
     prototype.run()
     assert frames_running == 2
+
+
+def test_production_intro_shows_the_approved_art_without_advancing_the_game(monkeypatch):
+    from experiments.introduction_preview import Preview
+
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+    pygame.display.init()
+    pygame.font.init()
+    try:
+        screen = pygame.display.set_mode(prototype.WINDOW_SIZE)
+        view = prototype.View(screen)
+        preview = Preview()
+        reference = pygame.Surface(prototype.WINDOW_SIZE)
+
+        def pixels(surface):
+            return pygame.image.tobytes(surface.subsurface(FRAME), "RGB")
+
+        view.draw_menu(3)
+        instructions = pygame.image.tobytes(screen, "RGB")
+        view.intro_elapsed = preview.elapsed = 1.2
+        view.draw_menu(0)
+        sanctuary = pixels(screen)
+        preview.draw(reference)
+        assert sanctuary == pixels(reference)
+        preview.handle_key(pygame.K_b)
+        preview.elapsed = 1.2
+        preview.draw(reference)
+        assert sanctuary != pixels(reference)
+
+        view.intro_elapsed = 0.0
+        view.draw_menu(1)
+        mural = pixels(screen)
+        view.intro_elapsed = 3.9
+        view.draw_menu(1)
+        art = view.intro_cards.art
+        assert pixels(screen) != mural
+        assert art._bridge.supports == 3 and art._bridge.assembly == 1
+        assert art._bridge is not view.bridge
+        assert view.bridge.solid and view.bridge.supports == view.bridge.phase == 0
+        assert view.seal.solid and view.seal.opening == 0 and not view.portal.active
+        assert not view.feedback.active
+        view.intro_elapsed = CONSENSUS_CYCLE
+        view.draw_menu(1)
+        assert pixels(screen) == mural
+
+        view.draw_menu(2)
+        comparison = art.obstacles
+        assert comparison.get_at((220, 59))[:3] == BRIDGE_VOID
+        assert comparison.get_at((220, 140))[:3] != BRIDGE_VOID
+        assert comparison.get_at((365, 59))[:3] == CLOSED_COLOR
+        assert comparison.get_at((365, 140))[:3] == PAVING
+        view.draw_menu(3)
+        assert pygame.image.tobytes(screen, "RGB") == instructions
+        pygame.display.flip()
+    finally:
+        pygame.quit()
 
 
 def test_obstacle_art_uses_effective_state_before_interpolation_finishes():
