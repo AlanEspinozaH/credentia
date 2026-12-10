@@ -89,9 +89,15 @@ def test_game_loop_menu_tab_journal_loss_restart_and_victory(monkeypatch):
     clock = Clock()
     worlds = []
     labels = set()
+    bridge_updates = []
     frames = 0
     flip = pygame.display.flip
     label = prototype.View.label
+    update_bridge = prototype.BridgeView.update
+
+    def capture_bridge(bridge, dt, supports, solid):
+        update_bridge(bridge, dt, supports, solid)
+        bridge_updates.append((bridge.supports, bridge.solid, dt, bridge.phase))
 
     def create_world():
         world = World(clock=clock)
@@ -119,6 +125,8 @@ def test_game_loop_menu_tab_journal_loss_restart_and_victory(monkeypatch):
         else:
             assert len(worlds) == 1
             world = worlds[0]
+            assert len(bridge_updates) == frames - 2
+            assert bridge_updates[-1][:2] == (world.accepting(P1), world.gate_solid)
             if frames == 3:
                 assert world.started_at == 600 and world.time_left == DURATION
                 assert world.result is Result.PLAYING and {"Puente", "Portón", "Portal del Velo"} <= labels
@@ -146,9 +154,11 @@ def test_game_loop_menu_tab_journal_loss_restart_and_victory(monkeypatch):
             elif frames == 8:
                 assert world.result is Result.LOST and "El tiempo se agotó" in labels
                 assert not world.journal_open
+                assert bridge_updates[-1][2:] == (0, bridge_updates[-2][3])
                 press(pygame.K_r)
             elif frames == 9:
                 assert world.result is Result.PLAYING and world.time_left == DURATION
+                assert bridge_updates[-1] == (0, True, 0, 0)
                 assert world.dialogue_proposition is P1 and not world.journal_open
                 # Aquí se prepara la llegada para verificar la pantalla de fin.
                 for person in world.npcs[:3]:
@@ -157,6 +167,7 @@ def test_game_loop_menu_tab_journal_loss_restart_and_victory(monkeypatch):
                 clock.now += 12
             elif frames == 10:
                 assert world.result is Result.WON and "Victoria" in labels
+                assert bridge_updates[-1] == (3, False, 0, 0)
                 assert "Tiempo empleado  00:12" in labels
                 assert "Consensos vigentes   Puente 3   ·   Portón 3" in labels
                 assert "¿Descubriste un nuevo mundo o ayudaste a crearlo?" in labels
@@ -165,6 +176,7 @@ def test_game_loop_menu_tab_journal_loss_restart_and_victory(monkeypatch):
 
     monkeypatch.setattr(prototype, "World", create_world)
     monkeypatch.setattr(prototype.View, "label", capture_label)
+    monkeypatch.setattr(prototype.BridgeView, "update", capture_bridge)
     monkeypatch.setattr(pygame.display, "flip", check_frame)
     prototype.run()
     assert frames == 10 and not pygame.get_init()

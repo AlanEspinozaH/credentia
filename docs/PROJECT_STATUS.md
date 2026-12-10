@@ -1,14 +1,15 @@
 # Estado del proyecto
 
-## Estado local verificado
+## Estado local al iniciar E07-D2
 
 | Dato | Valor |
 | --- | --- |
 | Rama | `experiment/e06-narrative` |
-| Commit base | `067bb32` · `feat: narrativa refinada UI y añadir feedback audiovisual` |
-| Etiqueta en `HEAD` | `v0.7.0-alpha.1` |
-| Referencia de seguimiento | La rama coincide con la referencia local `origin/experiment/e06-narrative` |
-| Etiquetas locales | `v0.1.0-e01`, `v0.2.0-e02`, `v0.3.0-e03`, `v0.4.0-e04`, `v0.5.0-e05`, `v0.7.0-alpha.1` |
+| Rama prevista | `integration/e07-graphics`, ausente en las referencias locales consultadas |
+| Commit base y HEAD | `b7decb8` · `feat: add configurable orbital bridge animation preview` |
+| Checkpoint anterior | `v0.7.0-alpha.3` apunta a `f551ef6`, el padre de `b7decb8` |
+| Referencia de seguimiento | `origin/experiment/e06-narrative` coincidía con HEAD en las referencias locales |
+| Árbol de trabajo | `git status --short` sin cambios reportados. Git avisó de dos directorios de caché de Pytest sin permiso de lectura. |
 
 ## Funcionalidades implementadas
 
@@ -16,11 +17,13 @@ E07-A incorpora retroalimentación audiovisual a **Credentia — El umbral de la
 
 El prototipo incluye las cuatro fichas introductorias, creencias independientes para el Puente y el Portón, un diario y la confirmación de retirada de apoyos. Los [controles y rutas comprobadas](../README.md) están en el README. Las [reglas y las condiciones de persuasión](GAME_DESIGN.md) se detallan en el documento de diseño.
 
-E07-B añade al árbol de trabajo seis sprites procedurales, marcha direccional del Viajero del Velo y sombras de contacto. La animación responde al desplazamiento efectivo. El orden de profundidad se aplica a los personajes y conserva los indicadores y la retroalimentación de E07-A. Los [fundamentos, dimensiones y diseños](GRAPHICS.md) están documentados aparte.
+E07-B incorpora seis sprites procedurales, marcha direccional del Viajero del Velo y sombras de contacto. La animación responde al desplazamiento efectivo. El orden de profundidad se aplica a los personajes y conserva los indicadores y la retroalimentación de E07-A. Los fundamentos, dimensiones y diseños se detallan en la [documentación gráfica](GRAPHICS.md).
 
 E07-B-R presenta toda la escena lógica de 960 × 540 en una ventana redimensionable. El escalado por vecino más cercano mantiene 16:9, centra el lienzo y da prioridad a una escala entera cuando reduce como máximo un 5 % el tamaño disponible. F11 usa pantalla completa de escritorio con la misma ventana de SDL, que conserva el tamaño y la maximización previos.
 
 E07-B-R2 da prioridad al objetivo, los apoyos y el reloj. Los contadores del Puente y el Portón muestran tres segmentos para el umbral, el total de apoyos y el estado físico por separado. Los personajes se dibujan a 40 × 40 a partir de los rásteres originales de 32 × 32. Sus letras y sus dos creencias quedan visibles. El nombre completo y la acción con E aparecen al acercarse a un personaje u objeto. Las instrucciones de F11 y el estado del audio se consultan en la introducción y el diario.
+
+E07-D1, publicado en `b7decb8`, proporciona la preview orbital independiente. E07-D2 integra su `BridgeView` en la partida principal sobre el escenario de `v0.7.0-alpha.3`. La vista recibe los apoyos reales de P1 y el estado de `GATE` después de actualizar el mundo. El tablero continuo aparece en el primer fotograma transitable y permanece durante el cierre diferido. La máquina conserva su palanca, el indicador de disponibilidad y el registro de la señal. E07-C queda pendiente de integración. [Puente orbital](E07_D1_BRIDGE.md)
 
 | Parte | Responsabilidad |
 | --- | --- |
@@ -29,7 +32,8 @@ E07-B-R2 da prioridad al objetivo, los apoyos y el reloj. Los contadores del Pue
 | `game/player.py` | Posición, cajas de colisión y movimiento por eje |
 | `game/persuasion.py` | Persuasión, justificación de B y recuerdos de E sin Pygame |
 | `game/world.py` | Reglas del mundo, selección de tema, confirmación de retirada y diario |
-| `game/ruins.py` | Dibujo procedural de ruinas, puente levadizo, portón, portal y máquina ancestral |
+| `game/ruins.py` | Dibujo procedural de ruinas, puente levadizo para la introducción, portón, portal y máquina ancestral |
+| `game/bridge.py` | Ladrillos orbitales, ensamblaje y representación del estado físico del Puente P1 |
 | `game/introduction.py` | Ilustraciones procedurales de las cuatro fichas |
 | `game/prototype.py` | Navegación, HUD, diálogo, diario, interpolaciones y desenlace |
 | `game/display.py` | Lienzo lógico, ventana SDL, ajuste a 16:9 y conversión de coordenadas |
@@ -45,10 +49,11 @@ E07-B-R2 da prioridad al objetivo, los apoyos y el reloj. Los contadores del Pue
 | `tests/test_e07.py` | Cambios efectivos, expiración, reinicio, audio y arranque sin dispositivo |
 | `tests/test_e07_characters.py` | Ráster, caché, orientación, marcha, profundidad e integración con SDL |
 | `tests/test_display.py` | Ventana, área de dibujo, coordenadas y regresiones al cambiar de modo |
+| `tests/test_bridge.py` y `tests/test_bridge_integration.py` | Preview orbital e integración con la vista principal |
 
 ## Verificación
 
-**Ejecutado en la revisión documental del 9 de diciembre de 2026**, con el intérprete de `.venv`:
+**Histórico del 9 de diciembre de 2026**, con el intérprete de `.venv`:
 
 - `python -m pytest -q tests` → **84 pruebas aprobadas**. Incluye las simulaciones de las rutas de E03 a E05, las transiciones de interfaz con vídeo virtual de SDL y el arranque sin dispositivo de audio.
 - `python -m compileall -q main.py game tests` → **código de salida 0**.
@@ -63,6 +68,8 @@ En E07-A se revisaron en Windows a 960 × 540 el apoyo con el diálogo abierto, 
 
 **E07-B-R2.** Pasaron 107 pruebas antes de editar y 111 con la revisión. `compileall` y `git diff --check` terminaron con código 0. Se compararon capturas de inicio, puente descendido, ambos consensos, diálogo, hallazgo y maximización nativa en Windows, con un área de 1536 × 889 para la ventana maximizada. Las partidas de las capturas se reprodujeron mediante guiones. Las imágenes locales están en `.pytest_cache/credentia-e07b-r2/`.
 
+**E07-D2 · 10 de diciembre de 2026.** Pasaron 118 pruebas al inicio sobre `b7decb8` y 126 tras la integración. Pasaron `compileall` para `main.py`, `game`, `tests` y `experiments`, y `git diff --check`. Se revisaron capturas de la partida guionada a 960 × 540 con vídeo virtual de SDL, guardadas junto al MP4 en `.pytest_cache/credentia-e07d2/`. El canal de audio se comprobó con el controlador virtual de SDL.
+
 ## Validaciones pendientes
 
 Queda pendiente una partida con jugadores para comprobar si los pulsos y tonos ayudan a distinguir un apoyo individual del consenso y a anticipar un cierre diferido. También queda pendiente valorar el volumen y el timbre en el equipo de demostración.
@@ -70,6 +77,8 @@ Queda pendiente una partida con jugadores para comprobar si los pulsos y tonos a
 En E07-B falta la revisión del autor sobre las siluetas y los accesorios de los NPCs. Una partida manual permitirá valorar si los cuatro rumbos y los ciclos de marcha se leen bien en movimiento y si las superposiciones ocasionales dificultan el reconocimiento.
 
 En E07-B-R2 queda pendiente observar si un jugador nuevo identifica los vestigios y comprende el indicador de la máquina durante una partida, incluidos tamaños de ventana reducidos.
+
+En E07-D2 queda una partida manual en ventana nativa para valorar la lectura del puente junto al Artesano D, el borde dorado del cierre diferido y la relación entre la máquina y el paso. La escucha en el equipo de exposición sigue pendiente.
 
 ## Propuestas
 

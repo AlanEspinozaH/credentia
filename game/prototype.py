@@ -3,6 +3,7 @@ from math import ceil
 import pygame
 
 from game.beliefs import CONSENSUS_THRESHOLD, Belief, NPC, Proposition
+from game.bridge import BridgeView
 from game.characters import CharacterSprites, TravelAnimation, depth_order
 from game.display import GameDisplay
 from game.feedback import Feedback, LOSS_COLOR, SUPPORT_COLOR
@@ -10,12 +11,12 @@ from game.introduction import TITLES as INTRO_TITLES, draw_illustration
 from game.persuasion import EVIDENCE_NAME, OBSERVATION_RADIUS, PLAN_NAME, PROFILES, Action
 from game.ruins import (
     BACKGROUND, CLUE_COLOR, CLOSED_COLOR, MEMORY_COLOR, MUTED, OPEN_COLOR, STONE,
-    TEXT, WALL, Ruins, diamond, draw_lift_bridge, draw_temple_gate, draw_veil,
+    TEXT, WALL, Ruins, diamond, draw_temple_gate, draw_veil,
     drawbridge_symbol, screen_rect, seal_symbol,
 )
 from game.world import (
     BOUNDS, BRIDGE, DURATION, EVIDENCE, EXIT, GATE, INSPECTION, LOAD_TEST, MECHANISM,
-    PLAN, FeedbackKind, Landmark, Result, World,
+    PLAN, WALLS, FeedbackKind, Landmark, Result, World,
 )
 
 
@@ -51,6 +52,8 @@ class View:
         self.medium = pygame.font.Font(None, 27)
         self.large = pygame.font.Font(None, 40)
         self.ruins = Ruins(WINDOW_SIZE)
+        self.bridge = BridgeView(screen_rect(GATE))
+        self.bridge_walls = tuple(screen_rect(wall) for wall in WALLS if wall.left == GATE.left)
         self.characters = CharacterSprites(SCENE_SPRITE_SIZE)
         self.travel = TravelAnimation()
         self.shade = pygame.Surface(WINDOW_SIZE, pygame.SRCALPHA)
@@ -63,6 +66,7 @@ class View:
         self.reset_animation()
 
     def reset_animation(self) -> None:
+        self.bridge.reset()
         self.bridge_raise = 1.0
         self.seal_open = 0.0
         self.portal_phase = 0.0
@@ -70,6 +74,7 @@ class View:
         self.feedback.reset()
 
     def animate_transformations(self, world: World, dt: float) -> None:
+        self.bridge.update(dt, world.accepting(Proposition.P1), solid=world.gate_solid)
         step = dt / FADE_SECONDS
         self.bridge_raise = min(1.0, max(0.0, self.bridge_raise + (step if world.gate_solid else -step)))
         self.seal_open = min(1.0, max(0.0, self.seal_open + (-step if world.bridge_solid else step)))
@@ -77,10 +82,13 @@ class View:
 
     def draw(self, world: World) -> None:
         self.screen.blit(self.ruins.terrain, (0, 0))
+        self.bridge.draw(self.screen)
+        # Las piedras pasan por detrás de los dos tramos de muro de P1.
+        for wall in self.bridge_walls:
+            self.screen.blit(self.ruins.terrain, wall, wall)
         portal_active = world.consensus(Proposition.P1) and world.consensus(Proposition.P2)
         draw_veil(self.screen, screen_rect(EXIT), self.portal_phase, portal_active)
         self.map_caption("Portal del Velo", (EXIT.center[0], EXIT.bottom + 16), MEMORY_COLOR)
-        draw_lift_bridge(self.screen, screen_rect(GATE), world.gate_solid, self.bridge_raise)
         draw_temple_gate(self.screen, screen_rect(BRIDGE), world.bridge_solid, self.seal_open)
         self.label("Recinto del olvido", (34, 107), self.tab_font, MUTED)
         self.label("Templo de las certezas", (512, 107), self.tab_font, MUTED)
@@ -603,8 +611,7 @@ def run() -> None:
                 world.update(movement_direction(pygame.key.get_pressed()), dt)
                 view.travel.advance(before, (world.player.x, world.player.y), dt)
                 view.feedback.update(world.take_feedback(), dt)
-                if world.result is Result.PLAYING:
-                    view.animate_transformations(world, dt)
+                view.animate_transformations(world, dt if world.result is Result.PLAYING else 0.0)
                 view.draw(world)
             display.present()
     finally:
