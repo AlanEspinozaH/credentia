@@ -6,7 +6,7 @@ import pygame
 from game.beliefs import Proposition
 from game.ruins import CLUE_COLOR, OPEN_COLOR, drawbridge_symbol, screen_rect, seal_symbol
 from game.sound import SoundFeedback
-from game.world import BOUNDS, BRIDGE, EVIDENCE, GATE, FeedbackEvent, FeedbackKind
+from game.world import BOUNDS, BRIDGE, EVIDENCE, GATE, MECHANISM, FeedbackEvent, FeedbackKind
 
 
 SUPPORT_COLOR = (74, 222, 128)
@@ -111,10 +111,12 @@ class Feedback:
                         center = (x + radius * cos(angle), y + radius * sin(angle))
                         pygame.draw.circle(self._layer, (*effect.color, round(190 * strength)), center, 2)
                 message = event.name if event.kind is FeedbackKind.DISCOVERY else self._support_text(event)
-                offset = 16 if event.proposition is Proposition.P2 else 0
+                offset = self.font.get_height() + 7 if event.proposition is Proposition.P2 else 0
                 center = (x, y - 28 - offset - round(13 * effect.progress))
                 if event.kind is FeedbackKind.DISCOVERY and event.position == EVIDENCE.position:
                     center = (x, y + 27)
+                elif event.kind is FeedbackKind.DISCOVERY and event.position == MECHANISM.position:
+                    center = (x, y + 53)
                 self._draw_badge(self._layer, message, center, effect, map_limits=screen_rect(BOUNDS))
         bounds = screen_rect(BOUNDS)
         screen.blit(self._layer, bounds.topleft, area=bounds)

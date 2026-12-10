@@ -5,7 +5,7 @@ from game import prototype
 from game.beliefs import Belief, Proposition
 from game.persuasion import Action
 from game.ruins import VOID, draw_lift_bridge, draw_temple_gate
-from game.world import BOUNDS, DURATION, EXIT, GATE, MECHANISM, PLAN, Result, World
+from game.world import BOUNDS, DURATION, EVIDENCE, EXIT, GATE, INSPECTION, LOAD_TEST, MECHANISM, PLAN, Result, World
 from test_e02 import Clock, act, npc, use_object, walk
 from test_e03 import explore_and_return, fragment_route
 
@@ -280,10 +280,17 @@ def test_menu_and_map_labels_fit_at_current_resolution(monkeypatch):
         view.draw(world)
         map_text = dict(texts)
         assert len(markers) == 10
-        assert map_text["El artesano"].right < GATE.left
-        assert map_text["Soportes del portón"].right < map_text["Portón"].left
-        assert map_text["+ Demostración registrada"].bottom < BOUNDS.bottom
-        assert all(not map_text["Máquina ancestral"].colliderect(marker) for marker in markers)
+        assert all(identifier in map_text for identifier in "ABCDE")
+        assert "El artesano" not in map_text
+        assert map_text["D"].right < GATE.left
+        gate_label, = [rect for name, rect in texts if name == "Portón" and rect.top > BOUNDS.top]
+        assert map_text["Soportes"].right < gate_label.left
+        assert map_text["Máquina"].bottom < BOUNDS.bottom
+        assert map_text["Máquina ancestral"].top > BOUNDS.bottom
+        assert "E  Revisar · disponible · señal registrada" in map_text
+        assert all(not map_text["Máquina"].colliderect(marker) for marker in markers)
+        assert all(not marker.colliderect(other)
+                   for index, marker in enumerate(markers) for other in markers[index + 1:])
 
         texts.clear()
         walk(world, *npc(world, "D").position)
@@ -294,6 +301,67 @@ def test_menu_and_map_labels_fit_at_current_resolution(monkeypatch):
         assert pygame.Rect(728, 179, 179, 48).contains(dialogue_text["Abrir el portón"])
         panel = pygame.Rect(520, 120, *view.panel.get_size()).inflate(-20, -4)
         assert all(panel.contains(rect) for _, rect in texts)
+    finally:
+        pygame.font.quit()
+
+
+def test_context_names_and_actions_fit_beside_discovery_notices(monkeypatch):
+    pygame.font.init()
+    try:
+        view = prototype.View(pygame.Surface(prototype.WINDOW_SIZE))
+        world = World(clock=Clock())
+        use_object(world, EVIDENCE)
+        evidence_notice = world.notice
+        use_object(world, MECHANISM)
+        machine_notice = world.notice
+        texts = {}
+
+        def measure(text, position, font, *args, right=False, **kwargs):
+            rect = pygame.Rect((0, 0), font.size(text))
+            if right:
+                rect.topright = position
+            else:
+                rect.topleft = position
+            texts[text] = rect
+
+        monkeypatch.setattr(view, "label", measure)
+        for target, name, action in (
+            (EVIDENCE, EVIDENCE.identifier, "E  Recoger"),
+            (PLAN, PLAN.identifier, "E  Recoger"),
+            (INSPECTION, INSPECTION.identifier, "E  Inspeccionar"),
+            (LOAD_TEST, LOAD_TEST.identifier, "E  Revisar · inspecciona los soportes primero"),
+            (MECHANISM, prototype.MACHINE_NAME, "E  Revisar · bloqueada por el puente · señal registrada"),
+        ):
+            world.gate_solid = False
+            for notice in (machine_notice, evidence_notice, "Nueva creencia por defender: abrir el portón\n"
+                                                             "Tab cambia de creencia durante el diálogo."):
+                texts.clear()
+                world.notice = notice
+                view.draw_context(world, target, None)
+                assert all(view.screen.get_rect().contains(rect) for rect in texts.values())
+                assert not texts[name].colliderect(texts[action])
+                assert all(not texts[line].colliderect(texts[action]) for line in notice.splitlines())
+                controls = next(text for text in texts if text.startswith("WASD"))
+                assert not texts[controls].colliderect(texts[name])
+    finally:
+        pygame.font.quit()
+
+
+@pytest.mark.parametrize("count", (2, 4, 5))
+def test_hud_counts_extra_supports_and_reports_deferred_closure(monkeypatch, count):
+    pygame.font.init()
+    try:
+        view = prototype.View(pygame.Surface(prototype.WINDOW_SIZE))
+        world = World(clock=Clock())
+        for person in world.npcs[:count]:
+            person.beliefs[P1] = Belief.ACCEPT
+        world.gate_solid = False
+        texts = []
+        monkeypatch.setattr(view, "label", lambda label, *args, **kwargs: texts.append(label))
+        view.draw_hud(world)
+        assert f"{count} apoyos · mín. 3" in texts
+        assert ("Cierre diferido · transitable" if count == 2 else "Transitable") in texts
+        assert "Bloqueado" in texts
     finally:
         pygame.font.quit()
 

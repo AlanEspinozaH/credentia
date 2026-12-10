@@ -73,3 +73,17 @@ El mundo compara las creencias antes y después de cada acción y registra únic
 El borde usa franjas con `SRCALPHA`. La opacidad espacial se reduce con el cuadrado de la distancia restante al centro de la banda. Una envolvente temporal suavizada con `smoothstep` controla la intensidad y el delta de tiempo controla el desplazamiento de las etiquetas y las seis partículas. Se conserva una sola intensidad de borde por fotograma. El HUD y el panel mantienen sus textos por encima del efecto.
 
 Las señales sonoras son originales y se generan una vez como PCM de 16 bits. Cada nota suma sinusoides en la frecuencia fundamental y parciales ligeramente desviados, con ataque lineal, decaimiento exponencial y salida hasta cero. El apoyo dura 0,52 s y el consenso asciende durante 1,22 s. Hay señales distintas para hallazgo, pérdida y victoria. El canal único da prioridad al consenso sobre el apoyo cuando coinciden. **M** permite silenciarlo. Queda pendiente evaluar con jugadores si estas señales facilitan el aprendizaje.
+
+## E07-B · Siluetas del Recinto del Olvido
+
+La descripción aprobada del Viajero del Velo guía la capucha marfil, el rostro oscuro, los ojos encendidos y la capa turquesa. El libro, la lente, el manto abierto, la pieza de calibración y la capucha violeta diferencian provisionalmente a los cinco habitantes. Los colores de los retratos pertenecen a su vestimenta y los símbolos separados conservan el significado de cada creencia.
+
+Las vistas laterales del Viajero se dibujaron por separado para mantener la asimetría de la capa. El delta de tiempo determina la marcha y el desplazamiento real determina la orientación y la presencia de movimiento. Una sombra elíptica y el orden vertical sitúan a los personajes en el terreno. Se inspeccionaron vistas nativas y ampliadas. La revisión del autor decidirá si los accesorios requieren más contraste y si las siluetas encajan en el recinto. Los detalles técnicos están en [GRAPHICS.md](GRAPHICS.md).
+
+## E07-B-R2 · Composición y lectura del recinto
+
+Los rótulos completos bajo cada habitante y la ficha fija de la máquina competían con las siluetas. El plano, los soportes y el contrapeso ocupaban más espacio con sus nombres que con sus formas. La revisión toma como referencias conceptuales la lectura de siluetas de Chrono Trigger y Children of Morta, la señalización ambiental de Hyper Light Drifter y la exploración guiada por la proximidad de Tunic. Los símbolos y sprites son propios del proyecto.
+
+El arte original se amplía de 32 × 32 a 40 × 40 por vecino más cercano y conserva su anclaje a los pies. Cada habitante tiene una banda con su letra y sus dos posturas. Los objetos combinan iconos y rótulos breves medidos con la fuente del juego. El foco de proximidad muestra el nombre completo y la acción. En la máquina, + indica disponibilidad, × indica bloqueo y el rombo violeta señala que se registró la demostración. Su explicación queda en el contexto y el diario.
+
+El HUD separa el umbral de tres apoyos del estado físico, de modo que el cierre diferido sigue figurando como transitable. El aviso de consenso aparece junto al objetivo para dejar libre el espacio encima de los personajes. El aviso de descubrimiento de la máquina se dibuja por debajo de su rótulo y los pulsos conservan sus tiempos y colores. La integración con el trabajo de ambientación de Maurizio sigue pasando por `Ruins.terrain` y `Ruins.draw_machine`. Queda por probar con jugadores nuevos si las señales de proximidad bastan para orientar la exploración.
