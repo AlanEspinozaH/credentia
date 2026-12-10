@@ -140,19 +140,18 @@ class View:
 
     def draw_npc_labels(self, npc: NPC) -> None:
         x, y = npc.position
-        if npc.identifier == "D":
-            name_center, belief_y = (x - 61, y - 9), y + 13
-        else:
-            name_center, belief_y = (x, y + 29), y + 47
-        self.tag_label(PROFILES[npc.identifier][0], name_center, self.small, NPC_COLORS[npc.identifier], center=True)
+        center = (x - 45, y + 24) if npc.identifier == "D" else (x, y + 24)
+        badge = pygame.Rect(0, 0, 95, 21)
+        badge.center = center
+        pygame.draw.rect(self.screen, BACKGROUND, badge, border_radius=5)
+        pygame.draw.rect(self.screen, WALL, badge, width=1, border_radius=5)
+        self.label(npc.identifier, (badge.left + 11, badge.centery), self.small, NPC_COLORS[npc.identifier], center=True)
         for index, proposition in enumerate(Proposition):
-            left = name_center[0] - 38 + index * 39
+            left = badge.left + 23 + index * 35
             color, symbol, _ = BELIEF_STYLE[npc.beliefs[proposition]]
-            badge = (left, belief_y - 9, 37, 19)
-            pygame.draw.rect(self.screen, BACKGROUND, badge, border_radius=4)
-            pygame.draw.rect(self.screen, STONE, badge, width=1, border_radius=4)
-            TOPIC_SYMBOLS[proposition](self.screen, color, (left + 10, belief_y))
-            self.label(symbol, (left + 27, belief_y), self.small, color, center=True)
+            pygame.draw.line(self.screen, WALL, (left, badge.top + 4), (left, badge.bottom - 5))
+            TOPIC_SYMBOLS[proposition](self.screen, color, (left + 11, badge.centery))
+            self.label(symbol, (left + 26, badge.centery), self.small, color, center=True)
 
     def draw_hud(self, world: World) -> None:
         if not world.consensus(Proposition.P1):
