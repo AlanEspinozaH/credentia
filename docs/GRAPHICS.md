@@ -2,7 +2,7 @@
 
 ## Diseños y procedencia
 
-Las figuras se generan en `game/characters.py` a partir de polígonos, líneas, rectángulos y círculos rasterizados. Son diseños originales. Para el Viajero del Velo se siguió la descripción aprobada por el autor. La revisión se basó en esa descripción escrita, ya que la imagen de referencia no estaba adjunta ni en el repositorio.
+Las figuras se generan en `game/characters.py` a partir de polígonos, líneas, rectángulos y círculos rasterizados. Son diseños originales. El Viajero del Velo sigue la descripción escrita aprobada por el autor.
 
 | Personaje | Rasgos visibles |
 | --- | --- |
@@ -13,7 +13,7 @@ Las figuras se generan en `game/characters.py` a partir de polígonos, líneas, 
 | D · Artesano | Silueta ancha, delantal y pieza circular de calibración |
 | E · Testigo | Capucha violeta, rostro parcialmente cubierto y motivo de observación |
 
-Los accesorios de los NPCs son decorativos. Sus diseños son provisionales y están pendientes de revisión por el autor. Las letras A–E y las posturas sobre Puente y Portón se dibujan como rótulos aparte.
+Los accesorios de los NPCs son decorativos. Las letras A–E y las posturas sobre Puente y Portón se dibujan como rótulos aparte.
 
 ## Representación, escala y composición
 
@@ -35,7 +35,7 @@ El dibujo consume posiciones del mundo. La caja de colisión del jugador sigue s
 
 La vista compone primero el terreno y el puente orbital. Los dos tramos de muro de P1 se dibujan encima de las piedras que cruzan su silueta. Después se dibujan el Portón, el Portal, los rótulos, los vestigios y los resaltados de interacción. Las sombras, efectos locales, personajes e indicadores de creencia quedan sobre la órbita. El Artesano D puede compartir parte de la silueta con los ladrillos sin quedar cubierto por ellos. Las capas del HUD y de diálogo conservan su orden.
 
-La máquina conserva el conector al puente y la interpolación de su palanca. El color y el glifo `+` o `×` siguen la disponibilidad real, incluso durante el cierre diferido. La rotación individual de las piedras, las trayectorias Bézier y el ensamblaje escalonado siguen como propuestas. [Detalle del puente y la preview](E07_D1_BRIDGE.md)
+La máquina conserva el conector al puente y la interpolación de su palanca. El color y el glifo `+` o `×` siguen la disponibilidad real, incluso durante el cierre diferido. [Detalle del puente y la vista experimental](E07_D1_BRIDGE.md)
 
 ## Sello de las Certezas · E07-D4 y E07-F2
 
@@ -83,7 +83,7 @@ Santuario distante presenta el Viajero ante un portal latente en tres planos, co
 
 `game/introduction_art.py` precalcula las composiciones a 448 × 192. `game/introduction.py` las amplía 2× por vecino más cercano y añade la capa de contraste con caída `3u² − 2u³`, los textos y los rótulos. El tiempo del mural se obtiene del delta de la introducción y la fase se recalcula al volver a su ficha. La comparación usa `BridgeView` y `SealView` independientes de los de la partida. La cuarta ficha conserva su panel original. [Técnicas, pruebas y rendimiento](E07_F1_INTRODUCTION.md)
 
-Dos obstáculos hereda el acabado E07-F2 directamente de `SealView`. Las comparaciones de SDL se guardaron a tamaño lógico y a 3× en `.pytest_cache/credentia-e07f2/`. Las fichas 1, 2 y 4 dieron la misma imagen antes y después con la fase del mural fija.
+Dos obstáculos hereda el acabado E07-F2 directamente de `SealView`. Las comparaciones con SDL se hicieron a tamaño lógico y a 3×. Las fichas 1, 2 y 4 dieron la misma imagen antes y después con la fase del mural fija.
 
 ## Revisión
 
@@ -95,4 +95,4 @@ Para E07-D4 y E07-E se revisaron las vistas 1× y 3×, el primer fotograma abier
 
 La integración conjunta pasó 147 pruebas. Las doce capturas de la partida, dos comparaciones con el fondo de `5ca1206` y el MP4 en `.pytest_cache/credentia-e07-complete/` muestran la órbita, el ensamblaje, la apertura del Sello, la activación del Portal, el diálogo con D y la victoria.
 
-Queda pendiente revisar con el autor la legibilidad de los accesorios a tamaño de juego, la cadencia de la marcha y las siluetas definitivas. Si dos personajes comparten posición, el sprite dibujado al final puede cubrir al otro. Esto se deriva del orden de profundidad y del solapamiento que ya permite el mundo.
+Si dos personajes se solapan, el sprite dibujado al final puede cubrir al otro por el orden de profundidad. La revisión en la ventana de exposición debe comprobar la legibilidad a tamaño de juego.

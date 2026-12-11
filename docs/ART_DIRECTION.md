@@ -1,6 +1,6 @@
 # Credentia · Ruinas astrales
 
-Identidad provisional para una escena de 960 × 540 con vista cenital ligeramente inclinada. La piedra antigua y el vacío nocturno sitúan tres maneras de transformar un paso. El Puente reúne materia, el Sello retira un obstáculo y el Portal revela un acceso. Se conserva la silueta marfil y turquesa del Viajero y la separación entre las señales de interacción y la ambientación.
+La escena de 960 × 540 usa una vista cenital ligeramente inclinada. La piedra antigua y el vacío nocturno sitúan tres maneras de transformar un paso. El Puente reúne materia, el Sello retira un obstáculo y el Portal revela un acceso. Se conserva la silueta marfil y turquesa del Viajero y la separación entre las señales de interacción y la ambientación.
 
 ## Referencias examinadas
 
@@ -12,7 +12,7 @@ Identidad provisional para una escena de 960 × 540 con vista cenital ligerament
 | `R02_fondo_astral.png` | Disco celeste parcialmente iluminado, terminador pronunciado y cielo azul negro con luces dispersas. | Curvas delgadas y contraste localizado dentro del espejo. El cohete, la instalación y la iluminación industrial quedan fuera del diseño. |
 | `R03_piedra_suspendida.png` | Prisma erosionado alargado, cara superior fría y luz cálida rasante sobre uno de los extremos. | Tres valores para las caras, biseles y muescas puntuales. Continúa el material del Puente. El agua, la selva y la textura fotográfica quedan fuera del diseño. |
 
-Lectura complementaria de `.art_reference/DIRECCION_ARTISTICA.md`, de las capas de `Scenery` y del ensamblaje orbital en la partida. La geometría, los grabados y los materiales del juego se dibujan con primitivas propias. Las referencias locales tienen licencia sin verificar.
+El análisis también consideró las notas de dirección artística, las capas de `Scenery` y el ensamblaje orbital. La geometría, los grabados y los materiales del juego se dibujan con primitivas propias. Las imágenes de referencia fueron de consulta local y sus licencias no se verificaron.
 
 ## Paleta, escala y señalización
 
@@ -27,7 +27,7 @@ La luz aparente cae desde arriba a la izquierda. Una cara clara, una lateral osc
 
 ## Alcance y autoría
 
-La consigna académica, la geometría lógica, la silueta del Viajero y el material orbital existente son decisiones previas del proyecto. Los acabados del Sello, la forma del espejo y los brillos se presentan para revisión humana. Alan desarrolla las estructuras dinámicas E07-D y E07-E. Maurizio aporta el suelo, la profundidad, los muros, la vegetación, los altares y el santuario de E07-C, junto con las etiquetas de contraste y los indicadores compactos integrados en la escena.
+La consigna académica, la geometría lógica, la silueta del Viajero y el material orbital ya formaban parte del proyecto al definir esta dirección artística. Alan desarrolló las estructuras dinámicas E07-D y E07-E. Maurizio Berdiales aportó el suelo, la profundidad, los muros, la vegetación, los altares y el santuario de E07-C, junto con las etiquetas de contraste y los indicadores compactos.
 
 En la partida, las caras azul grisáceas de las estructuras enlazan con la piedra del diorama, y las vetas doradas del suelo continúan hacia el carril del Sello. Los fondos oscuros de las etiquetas conservan la lectura entre texturas y halos. El círculo exterior turquesa pertenece a la arquitectura del santuario. El centro oscuro con rótulo violeta indica reposo y el rombo interior con rótulo turquesa indica disponibilidad. Queda pendiente valorar ese contraste en una partida manual con ventanas de distintos tamaños.
 

@@ -40,7 +40,7 @@ En la fase A, una medición local en Windows con un AMD Ryzen 5 7530U y vídeo v
 
 - **El despertar** presenta **A · Santuario distante**. B permanece disponible como alternativa experimental en la preview.
 - **La ley de las tres creencias** conserva el mural procedural, los tres habitantes y el ciclo de 7,2 s.
-- **Dos obstáculos** conserva la comparación aprobada de `BridgeView` y `SealView`. El acabado del Sello tiene aceptación provisional. Su refinamiento artístico queda para E07-F2.
+- **Dos obstáculos** conserva la comparación aprobada de `BridgeView` y `SealView`. La ficha de producción incorpora el refinamiento del Sello de E07-F2.
 - **Cómo intervenir** usa la misma composición, leyenda, texto y controles. La captura de producción coincide píxel a píxel con la tomada antes de la integración bajo la misma configuración de SDL.
 
 `game/introduction.py` compone las tres láminas con un sombreado y una capa de texto precalculados. El juego las inicializa al mostrar la primera ficha ilustrada. La preview comparte el compositor y proporciona la lámina B desde `experiments/introduction_art.py` al seleccionarla. `View` acumula el tiempo de introducción desde el `dt` del bucle, reinicia la fase al cambiar de ficha y crea `World` cuando se inicia la partida. Las ilustraciones tienen sus propias instancias gráficas. El MP4 registra el mural en ejecución y se guarda como evidencia local.
@@ -49,4 +49,4 @@ En la fase A, una medición local en Windows con un AMD Ryzen 5 7530U y vídeo v
 
 En el mismo Ryzen 5 7530U, el primer dibujo de la introducción de producción tomó 554 ms con vídeo virtual de SDL. El mural registró una mediana de 2,86 ms y un p95 de 3,75 ms en 204 fotogramas de dibujo tras 12 de calentamiento, a 960 × 540, con `dt` de 1/30 s y tiempos que excluyen captura y presentación. La medición de la fase B usa el menú completo de `View` y queda como referencia local.
 
-Las cuatro capturas y `02-mural-ciclo.mp4` están en `.pytest_cache/credentia-e07f1b/`. Se revisaron a 960 × 540. Queda pendiente observar con jugadores la comprensión del tercer apoyo y el ritmo de lectura.
+Las cuatro capturas y `02-mural-ciclo.mp4` se generaron como evidencia local y se revisaron a 960 × 540. La comprensión del tercer apoyo y el ritmo de lectura quedan por evaluar con jugadores.

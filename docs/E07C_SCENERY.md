@@ -15,23 +15,19 @@ Transformar el diagrama geométrico inicial en un entorno coherente con la direc
 
 ## 2. Fundamentos de Computación Gráfica aplicados
 
-- **Precalculación en superficies (`pygame.Surface`):** Todo el terreno base (`terrain`) y los remates superiores (`foreground`) se rasterizan una única vez al instanciar `Scenery`, evitando recalcular ruido o geometría en cada fotograma (`60 FPS`).
+- **Precalculación en superficies (`pygame.Surface`):** El terreno base (`terrain`) y los remates superiores (`foreground`) se rasterizan al instanciar `Scenery`. El bucle reutiliza ambas superficies y limita su frecuencia a 60 fotogramas por segundo.
 - **Generación procedural determinista:** Uso de `random.Random(seed)` con semilla fija para producir variaciones tonales de mampostería, grietas y polvo astral reproducibles entre ejecuciones.
 - **Composición alfa (`SRCALPHA`):** Las sombras proyectadas por los muros (`WALLS`), los fragmentos flotantes en el vacío y los pedestales de los puntos de interés se componen mediante superficies con canal alfa (`RGBA`), preservando el contraste de los indicadores semánticos de `feedback.py`.
 - **Proyección 2.5D simplificada:** Extrusión vertical en el borde inferior de cada plataforma y biseles superiores para sugerir espesor y suspensión sobre el abismo sin modificar las cajas de colisión 2D (`Box`).
 
-## 3. API e integración con `game/prototype.py`
+## 3. Integración y capturas
 
-El módulo expone una interfaz compatible con `Ruins`:
+`View` instancia `Scenery` al iniciar. La introducción usa el terreno como fondo. Durante la partida, el terreno queda debajo de personajes y estructuras, y el primer plano se dibuja antes de los rótulos y paneles. [Orden de dibujo](GRAPHICS.md#composición-final-de-e07-c-con-las-estructuras)
 
-```python
-from game.scenery import Scenery
+La vista independiente se abre con `.\.venv\Scripts\python.exe -m game.scenery`. **G** alterna las guías y **Esc** sale. Para regenerar capturas sin modificar las evidencias versionadas, indica una ruta de salida local.
 
-# En View.__init__:
-self.scenery = Scenery(WINDOW_SIZE)
+```powershell
+.\.venv\Scripts\python.exe -m game.scenery --capture .pytest_cache/e07c_scenery.png
+```
 
-# En View.draw y View.draw_menu (capa base):
-self.screen.blit(self.scenery.terrain, (0, 0))
-
-# Opcional: después de dibujar personajes y obstáculos (sin tapar etiquetas/HUD):
-self.screen.blit(self.scenery.foreground, (0, 0))
+Capturas de E07-C en la entrega: [vista interactiva](screenshots/e07c_preview.png), [terreno](screenshots/e07c_scenery.png) y [guías de colisión](screenshots/e07c_scenery_guides.png).

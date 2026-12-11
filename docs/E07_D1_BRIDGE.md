@@ -50,9 +50,9 @@ Usa duraciones positivas. Los tiempos de ensamblaje y retirada describen el reco
 
 La partida se ejecuta con `.\.venv\Scripts\python.exe main.py`. `View` instancia `BridgeView(screen_rect(GATE))` y llama a `update(dt, world.accepting(Proposition.P1), solid=world.gate_solid)` una vez por fotograma después de `World.update`. En las pantallas de desenlace sincroniza el estado con `dt = 0`. `View.reset_animation` reinicia la órbita y `BridgeView.draw` compone el tablero y las piedras debajo de personajes y efectos. Los controles de prueba pertenecen a la preview.
 
-`bridge_raise` sigue animando la palanca de la Máquina ancestral. Durante el tránsito o el cierre diferido se mantiene el símbolo `×` y el color de bloqueo. Al cerrarse físicamente el puente, la máquina muestra `+` de inmediato y la palanca se interpola hacia la posición de disponibilidad. El conector y el indicador existente son la señal visual comprobada. Si la relación pasa inadvertida durante una partida manual, la propuesta mínima es reforzar el contraste del conector existente en el estado bloqueado.
+`bridge_raise` anima la palanca de la Máquina ancestral. Durante el tránsito o el cierre diferido se mantiene el símbolo `×` y el color de bloqueo. Al cerrarse físicamente el puente, la máquina muestra `+` de inmediato y la palanca se interpola hacia la posición de disponibilidad.
 
-La rotación individual, las trayectorias Bézier y el ensamblaje escalonado son propuestas pendientes. La animación actual conserva la orientación de cada piedra y usa una interpolación común hacia las ocho filas. Desde E07-F1B, el mural y la comparación de obstáculos de la introducción reutilizan `BridgeView`. [Introducción narrativa](E07_F1_INTRODUCTION.md)
+La animación conserva la orientación de cada piedra y usa una interpolación común hacia las ocho filas. Desde E07-F1B, el mural y la comparación de obstáculos de la introducción reutilizan `BridgeView`. [Introducción narrativa](E07_F1_INTRODUCTION.md)
 
 ## Evidencias y alcance
 

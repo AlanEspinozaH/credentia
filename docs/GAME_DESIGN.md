@@ -1,4 +1,4 @@
-# Reglas e identidad provisionales
+# Reglas del juego
 
 En **Credentia — El umbral de las certezas**, el protagonista despierta atrapado en el **Recinto del Olvido**, un conjunto de ruinas suspendidas sobre el vacío. «Tres personas hacen un tigre» expresa la ley que da forma a las creencias compartidas. El **Puente** comunica el recinto con el **Templo de las Certezas**, donde están el **Plano del templo**, los **Soportes del portón** y el **Contrapeso del portón**. Tras el **Portón** se encuentra el **Horizonte Desconocido**. Su **Portal del Velo** es la única salida aparente.
 

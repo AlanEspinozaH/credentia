@@ -1,16 +1,24 @@
 # Credentia — El umbral de las certezas
 
-Credentia es el prototipo académico de Computación Gráfica de la UNI inspirado en «Tres personas hacen un tigre». Despiertas en el **Recinto del Olvido**, suspendido sobre el vacío. Baja el **Puente** para entrar al **Templo de las Certezas**, abre el **Portón** y alcanza el **Portal del Velo** en el **Horizonte Desconocido** con ambos consensos vigentes. Los 270 segundos empiezan al iniciar la partida y siguen corriendo durante el diálogo, el diario y las confirmaciones.
+Credentia es un videojuego académico de Computación Gráfica de la UNI inspirado en «Tres personas hacen un tigre». Despiertas en el **Recinto del Olvido**, suspendido sobre el vacío. Baja el **Puente** para entrar al **Templo de las Certezas**, abre el **Portón** y alcanza el **Portal del Velo** en el **Horizonte Desconocido** con ambos consensos vigentes.
 
 ## Instalación y ejecución
 
-En PowerShell, desde la raíz del proyecto, usa Python 3.13.5. Si `.venv` ya tiene las dependencias, ejecuta directamente el último comando.
+Entorno de referencia: Windows 11, PowerShell, Git y Python 3.13.5 de 64 bits con el lanzador `py`. Pygame 2.6.1 es la única dependencia directa para jugar. Cuando la rama de entrega esté disponible en GitHub, clónala con estos comandos.
 
 ```powershell
+git clone --branch release/final-submission https://github.com/AlanEspinozaH/credentia.git
+Set-Location credentia
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe main.py
 ```
+
+En una copia que ya esté en la rama de entrega, comienza por la creación del entorno. Con las dependencias instaladas, ejecuta `main.py` desde la raíz.
+
+## Cómo jugar
+
+Cada creencia requiere el apoyo de **tres personajes distintos**. Acércate con **WASD** o las flechas y pulsa **E** para conversar o examinar un objeto. Usa **Tab** durante la conversación para elegir qué creencia defender. La partida dura hasta **270 segundos**, incluidos diálogos, diario y confirmaciones. Ganas al alcanzar el Portal con ambos consensos activos antes de que se agote el tiempo.
 
 La ventana se puede maximizar o redimensionar desde sus bordes. **F11** alterna entre la ventana y la pantalla completa de escritorio. La escena conserva su proporción 16:9 y aparece centrada con bandas oscuras cuando queda espacio sobrante.
 
@@ -37,7 +45,7 @@ Los apoyos nuevos y perdidos resaltan al personaje, la creencia y su contador. U
 
 La banda sonora se carga desde `game/assets/audio/audio-credentia.mp3` y se reproduce una vez desde que arranca el reloj, también si omites la introducción. Sigue avanzando durante el diálogo, el diario, las confirmaciones y el silencio. **R** reinicia la pista y conserva el silencio elegido. La música se desvanece al ganar y se detiene al perder o salir. El ajuste inicial `MUSIC_VOLUME` es 0,35 en `game/sound.py`. Si el MP3 no está disponible o no se puede reproducir, el juego continúa con los efectos cuando el mezclador está disponible.
 
-La pista fue editada manualmente en Audacity. Queda pendiente identificar las fuentes musicales, acreditar su autoría y edición, y confirmar las licencias o permisos de distribución del MP3 y sus componentes.
+La pista se editó manualmente en Audacity. Su procedencia y los permisos pendientes se detallan en [Créditos y recursos](docs/PROJECT_STATUS.md#créditos-y-recursos).
 
 ## Rutas comprobadas
 
@@ -78,4 +86,4 @@ Con ambos consensos, cruza el puente y el portón y entra al Portal del Velo. Ta
 
 Las pruebas de reglas y las simulaciones de rutas usan un reloj simulado. El [estado del proyecto](docs/PROJECT_STATUS.md#verificación) recoge los resultados y las validaciones pendientes.
 
-[Estado del proyecto](docs/PROJECT_STATUS.md) · [Reglas provisionales](docs/GAME_DESIGN.md) · [Diario de diseño](docs/DESIGN_JOURNAL.md)
+[Estado del proyecto](docs/PROJECT_STATUS.md) · [Reglas del juego](docs/GAME_DESIGN.md) · [Técnicas gráficas](docs/GRAPHICS.md) · [Diario de diseño](docs/DESIGN_JOURNAL.md)

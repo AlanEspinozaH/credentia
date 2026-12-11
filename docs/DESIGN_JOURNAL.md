@@ -86,13 +86,13 @@ Los rótulos completos bajo cada habitante y la ficha fija de la máquina compet
 
 El arte original se amplía de 32 × 32 a 40 × 40 por vecino más cercano y conserva su anclaje a los pies. Cada habitante tiene una banda con su letra y sus dos posturas. Los objetos combinan iconos y rótulos breves medidos con la fuente del juego. El foco de proximidad muestra el nombre completo y la acción. En la máquina, + indica disponibilidad, × indica bloqueo y el rombo violeta señala que se registró la demostración. Su explicación queda en el contexto y el diario.
 
-El HUD separa el umbral de tres apoyos del estado físico, de modo que el cierre diferido sigue figurando como transitable. El aviso de consenso aparece junto al objetivo para dejar libre el espacio encima de los personajes. El aviso de descubrimiento de la máquina se dibuja por debajo de su rótulo y los pulsos conservan sus tiempos y colores. La integración con el trabajo de ambientación de Maurizio sigue pasando por `Ruins.terrain` y `Ruins.draw_machine`. Queda por probar con jugadores nuevos si las señales de proximidad bastan para orientar la exploración.
+El HUD separa el umbral de tres apoyos del estado físico, de modo que el cierre diferido sigue figurando como transitable. El aviso de consenso aparece junto al objetivo para dejar libre el espacio encima de los personajes. El aviso de descubrimiento de la máquina se dibuja por debajo de su rótulo y los pulsos conservan sus tiempos y colores. En esta etapa el terreno aún procedía de `Ruins`. La integración conjunta adoptó `Scenery` y conservó el dibujo de la máquina de `Ruins`.
 
 ## E07-D4 y E07-E · Ruinas astrales
 
 La propuesta distingue tres transformaciones visibles. El Puente reúne materia, el Sello retrae dos hojas para liberar un carril existente y el Portal cambia de espejo oscuro a umbral activo. Se reutilizó el sombreado mineral de los ladrillos y se reservó el rombo turquesa del Portal para cuando ambos consensos están vigentes. El Sello mantiene el paso con bordes ámbar si hay una pérdida de P2 con el paso ocupado. La disponibilidad del Portal cambia aunque el Sello siga físicamente abierto por ese cierre diferido.
 
-Se compararon `Ruins` y el diorama de Maurizio con las tres estructuras presentes. El espejo se ubicó dentro del santuario de E07-C, que ya tiene círculos concéntricos y un rombo. Queda abierta la coordinación sobre el contraste del círculo turquesa ambiental en reposo. Los acabados se presentan como propuesta para revisión y prueba con jugadores. [Dirección artística](ART_DIRECTION.md)
+Se compararon `Ruins` y el diorama de Maurizio con las tres estructuras presentes. El espejo se ubicó dentro del santuario de E07-C. Sus anillos y el rombo exterior conservan la luz ambiental, y el rombo interior y las ondas distinguen la disponibilidad. [Dirección artística](ART_DIRECTION.md)
 
 ## E07 · Integración conjunta
 
@@ -100,4 +100,4 @@ El escenario de Maurizio pasa a ser el terreno de la partida. Se incorporan sus 
 
 ## E07-F1B · De la exploración a la introducción definitiva
 
-Alan eligió **Santuario distante** para El despertar, aprobó el mural vivo de las tres creencias y la comparación de los dos obstáculos. El mural ilustra la secuencia de los tres apoyos, sin acciones de persuasión ni una ruta ganadora. Las miniaturas reproducen las vistas reales y el Sello conserva un acabado provisional hasta E07-F2. Cómo intervenir conserva su presentación. La preview mantiene **La falla suspendida** y los controles para recorrer el tiempo del mural. [Registro artístico](E07_F1_INTRODUCTION.md)
+Alan eligió **Santuario distante** para El despertar, aprobó el mural vivo de las tres creencias y la comparación de los dos obstáculos. El mural ilustra la secuencia de los tres apoyos mediante una animación. Las miniaturas reutilizan las vistas de juego, incluido el Sello refinado en E07-F2. Cómo intervenir conserva su presentación. La vista experimental mantiene **La falla suspendida** y los controles para recorrer el tiempo del mural. [Registro artístico](E07_F1_INTRODUCTION.md)
