@@ -1,10 +1,15 @@
 from array import array
 from math import exp, sin, tau
+from pathlib import Path
 
 import pygame
 
-from game.world import FeedbackEvent, FeedbackKind
+from game.world import FeedbackEvent, FeedbackKind, Result, World
 
+
+MUSIC_PATH = Path(__file__).resolve().parent / "assets" / "audio" / "audio-credentia.mp3"
+MUSIC_VOLUME = 0.35
+VICTORY_FADE_SECONDS = 1.5
 
 # Inicio, frecuencia y duración de cada nota, en segundos y Hz.
 CUES = {
@@ -45,12 +50,22 @@ def synthesize(rate, channels, duration, notes):
 class SoundFeedback:
     def __init__(self):
         self.muted = False
+        self._music_loaded = False
+        self._music_playing = False
+        self._music_gain = 1.0
         self._channel: pygame.mixer.Channel | None = None
         self._sounds = {}
         settings = pygame.mixer.get_init()
-        if settings is None or settings[1] != -16:
+        if settings is None:
             return
-        rate, _, channels = settings
+        try:
+            pygame.mixer.music.load(MUSIC_PATH)
+            self._music_loaded = True
+        except (OSError, pygame.error):
+            pass
+        rate, sample_format, channels = settings
+        if sample_format != -16:
+            return
         try:
             self._sounds = {
                 kind: pygame.mixer.Sound(buffer=synthesize(rate, channels, duration, notes))
@@ -62,21 +77,68 @@ class SoundFeedback:
 
     @property
     def status(self) -> str:
-        if self._channel is None:
+        if self._channel is None and not self._music_loaded:
             return "M  Sin audio"
         return "M  Audio silenciado" if self.muted else "M  Audio activo"
 
     def toggle(self) -> None:
         self.muted = not self.muted
         if self.muted:
-            self.stop()
+            self._stop_effect()
+        if self._music_playing:
+            self._apply_music_volume()
 
     def stop(self) -> None:
+        self._stop_effect()
+        self.stop_music()
+
+    def _stop_effect(self) -> None:
         if self._channel is not None:
             try:
                 self._channel.stop()
             except pygame.error:
                 self._channel = None
+
+    def start_music(self) -> None:
+        if not self._music_loaded:
+            return
+        self._music_gain = 1.0
+        try:
+            pygame.mixer.music.set_volume(0.0 if self.muted else MUSIC_VOLUME)
+            pygame.mixer.music.play(loops=0)
+            self._music_playing = True
+        except pygame.error:
+            self.stop_music()
+            self._music_loaded = False
+
+    def update_music(self, world: World) -> None:
+        if not self._music_playing:
+            return
+        if world.result is Result.LOST:
+            self.stop_music()
+        elif world.result is Result.WON and world.finished_at is not None:
+            elapsed = world.clock() - world.finished_at
+            if elapsed >= VICTORY_FADE_SECONDS:
+                self.stop_music()
+            else:
+                self._music_gain = 1.0 - elapsed / VICTORY_FADE_SECONDS
+                self._apply_music_volume()
+
+    def _apply_music_volume(self) -> None:
+        # El flujo sigue avanzando en silencio a la vez que el reloj de la partida.
+        try:
+            pygame.mixer.music.set_volume(0.0 if self.muted else MUSIC_VOLUME * self._music_gain)
+        except pygame.error:
+            self.stop_music()
+            self._music_loaded = False
+
+    def stop_music(self) -> None:
+        if self._music_playing:
+            self._music_playing = False
+            try:
+                pygame.mixer.music.stop()
+            except pygame.error:
+                self._music_loaded = False
 
     def play(self, events: tuple[FeedbackEvent, ...]) -> None:
         if self.muted or self._channel is None:

@@ -24,7 +24,7 @@ La ventana se puede maximizar o redimensionar desde sus bordes. **F11** alterna 
 | Tab | Alternar «Bajar el puente» y «Abrir el portón» en el diálogo |
 | 1–4 | Elegir la acción numerada en el panel |
 | J | Abrir o cerrar el diario de vestigios, demostraciones y recuerdos |
-| M | Activar o silenciar los efectos sonoros |
+| M | Activar o silenciar la música y los efectos sonoros |
 | F3 | Mostrar u ocultar el radio de observación del testigo |
 | F11 | Alternar pantalla completa y modo ventana |
 | R | Reiniciar la partida directamente en el recinto |
@@ -34,6 +34,10 @@ La ventana se puede maximizar o redimensionar desde sus bordes. **F11** alterna 
 Junto a cada personaje, los iconos del Puente y el Portón muestran su postura por separado. **+** verde indica aceptación, **?** rosa duda y **−** rojo intenso rechazo. Consulta las reglas de persuasión, retirada de apoyos y cierre seguro en [GAME_DESIGN.md](docs/GAME_DESIGN.md).
 
 Los apoyos nuevos y perdidos resaltan al personaje, la creencia y su contador. Un consenso nuevo ilumina el obstáculo correspondiente. Si se pierde, el aviso indica si el cierre está diferido. El primer hallazgo de un vestigio o la primera demostración se marca en dorado. La introducción y el diario indican el estado del audio. Con el audio silenciado o sin dispositivo se mantienen las señales visuales.
+
+La banda sonora se carga desde `game/assets/audio/audio-credentia.mp3` y se reproduce una vez desde que arranca el reloj, también si omites la introducción. Sigue avanzando durante el diálogo, el diario, las confirmaciones y el silencio. **R** reinicia la pista y conserva el silencio elegido. La música se desvanece al ganar y se detiene al perder o salir. El ajuste inicial `MUSIC_VOLUME` es 0,35 en `game/sound.py`. Si el MP3 no está disponible o no se puede reproducir, el juego continúa con los efectos cuando el mezclador está disponible.
+
+La pista fue editada manualmente en Audacity. Queda pendiente identificar las fuentes musicales, acreditar su autoría y edición, y confirmar las licencias o permisos de distribución del MP3 y sus componentes.
 
 ## Rutas comprobadas
 

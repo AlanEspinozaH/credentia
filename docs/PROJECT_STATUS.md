@@ -1,5 +1,11 @@
 # Estado del proyecto
 
+## Banda sonora principal
+
+`SoundFeedback` carga el MP3 local con `pygame.mixer.music`. El mezclador solicita estéreo a 44,1 kHz para conservar los dos canales de la pista. Los efectos de E07-A mantienen sus muestras, duplicadas en ambos canales con esa configuración. El reloj de `World` marca el inicio y el reinicio de la reproducción y gobierna el fundido de victoria de 1,5 s. El silencio baja el volumen a cero y deja avanzar el audio. El archivo dura aproximadamente 269,73 s según `ffprobe`, frente a los 270 s del temporizador.
+
+Pasaron 156 pruebas con un directorio temporal de permisos heredados, además de `compileall` y `git diff --check`. Con SDL virtual y el MP3 real se comprobó la carga desde otro directorio, el avance en silencio, el reinicio y la parada. Queda pendiente escuchar la mezcla, el fundido y el sonido de victoria en el equipo de exposición, y documentar las fuentes, los créditos y las licencias o permisos de la música.
+
 ## E07-F2 · Refinamiento final del Sello
 
 La iteración parte de `0b808d3` en `integration/e07-complete`, en coincidencia con la referencia local de seguimiento. `SealView` incorpora un medallón ceremonial más ancho, hojas de sillería biselada y tres glifos sobre el dintel. El corredor abierto y el cierre diferido mantienen su lectura y su sincronización con P2. La ficha 3 hereda los nuevos recursos y las fichas 1, 2 y 4 coinciden píxel a píxel con las anteriores.
@@ -84,7 +90,7 @@ E07-C está activo en `View` y conserva su preview independiente. Maurizio aport
 | `game/prototype.py` | Navegación, HUD, diálogo, diario, interpolaciones y desenlace |
 | `game/display.py` | Lienzo lógico, ventana SDL, ajuste a 16:9 y conversión de coordenadas |
 | `game/feedback.py` | Pulsos, halos, partículas, etiquetas y resaltado temporal |
-| `game/sound.py` | Síntesis de campanillas, prioridad de reproducción y silencio |
+| `game/sound.py` | Banda sonora, síntesis de campanillas, prioridad de efectos y silencio |
 | `game/characters.py` | Sprites RGBA, orientación, marcha, sombras y orden de dibujo |
 | `tests/test_e01.py` | Regresiones de consenso, movimiento, colisiones y resultado |
 | `tests/test_e02.py` | Persuasión, memoria, recorridos de P1 y reinicio |

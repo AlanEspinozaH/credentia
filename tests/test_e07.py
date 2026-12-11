@@ -1,11 +1,16 @@
+from array import array
+from unittest.mock import Mock
+
 import pygame
+import pytest
 
 from game import prototype
 from game.beliefs import Belief, Proposition
 from game.persuasion import Action
-from game.sound import SoundFeedback
+from game.sound import MUSIC_PATH, SoundFeedback
 from game.world import (
-    BRIDGE, EVIDENCE, GATE, INSPECTION, LOAD_TEST, MECHANISM, PLAN, FeedbackEvent, FeedbackKind, World,
+    BRIDGE, DURATION, EVIDENCE, EXIT, GATE, INSPECTION, LOAD_TEST, MECHANISM, PLAN,
+    FeedbackEvent, FeedbackKind, Result, World,
 )
 from test_e02 import Clock, act, npc, use_object, walk
 from test_e03 import explore_and_return, fragment_route
@@ -175,7 +180,8 @@ def test_audio_prioritizes_consensus_and_muting_stops_the_channel(monkeypatch):
         generated.append(buffer)
         return len(generated)
 
-    monkeypatch.setattr(pygame.mixer, "get_init", lambda: (8000, -16, 1))
+    monkeypatch.setattr(pygame.mixer, "get_init", lambda: (8000, -16, 2))
+    monkeypatch.setattr(pygame.mixer, "music", Mock())
     monkeypatch.setattr(pygame.mixer, "Sound", make_sound)
     monkeypatch.setattr(pygame.mixer, "Channel", lambda _: Channel())
     sound = SoundFeedback()
@@ -183,14 +189,118 @@ def test_audio_prioritizes_consensus_and_muting_stops_the_channel(monkeypatch):
     consensus = FeedbackEvent(FeedbackKind.CONSENSUS, (0, 0), P1)
     sound.play((consensus, support))
     assert len(generated) == 5 and played == [2]
-    assert len(generated[0]) == round(0.52 * 8000) * 2
-    assert len(generated[1]) == round(1.22 * 8000) * 2
-    assert generated[0][:2] == b"\0\0" and generated[0][-2:] == b"\0\0"
+    assert len(generated[0]) == round(0.52 * 8000) * 4
+    assert len(generated[1]) == round(1.22 * 8000) * 4
+    samples = array("h", generated[0])
+    assert samples[::2] == samples[1::2] and any(samples)
+    assert samples[0] == samples[-1] == 0
     sound.play((support,))
     assert played == [2, 1]
     sound.toggle()
     sound.play((consensus,))
     assert played == [2, 1, None] and "silenciado" in sound.status
+
+
+@pytest.fixture
+def mixer(monkeypatch):
+    music = Mock()
+    channel = Mock()
+    make_sound = Mock(side_effect=lambda *, buffer: object())
+    monkeypatch.setattr(pygame.mixer, "get_init", lambda: (8000, -16, 2))
+    monkeypatch.setattr(pygame.mixer, "music", music)
+    monkeypatch.setattr(pygame.mixer, "Sound", make_sound)
+    monkeypatch.setattr(pygame.mixer, "Channel", lambda _: channel)
+    return music, channel
+
+
+def test_soundtrack_keeps_playing_through_overlays_and_mute_until_defeat(mixer):
+    music, channel = mixer
+    clock = Clock()
+    world = World(clock=clock)
+    sound = SoundFeedback()
+    music.load.assert_called_once_with(MUSIC_PATH)
+    assert MUSIC_PATH.is_absolute()
+    sound.start_music()
+    music.set_volume.assert_called_once_with(0.35)
+
+    world.player.x, world.player.y = npc(world, "A").position
+    world.interact()
+    world.choose_action(Action.ARGUE)
+    world.choose_action(Action.WITHDRAW)
+    assert world.dialogue_npc and world.withdrawal_pending
+    sound.toggle()
+    channel.stop.assert_called_once()
+    music.set_volume.assert_called_with(0.0)
+    clock.now += 30
+    sound.update_music(world)
+    world.resolve_withdrawal(confirm=False)
+    world.toggle_journal()
+    assert world.journal_open
+    clock.now += 15
+    sound.update_music(world)
+    sound.toggle()
+    music.set_volume.assert_called_with(0.35)
+    assert world.time_left == DURATION - 45
+    music.play.assert_called_once_with(loops=0)
+    music.stop.assert_not_called()
+    music.set_pos.assert_not_called()
+    music.pause.assert_not_called()
+
+    clock.now = world.started_at + DURATION
+    world.update((0, 0), 0)
+    assert world.result is Result.LOST
+    sound.update_music(world)
+    sound.update_music(world)
+    music.stop.assert_called_once()
+
+
+def test_victory_fades_music_using_world_clock_and_plays_its_effect(mixer):
+    music, channel = mixer
+    clock = Clock()
+    world = World(clock=clock)
+    sound = SoundFeedback()
+    sound.start_music()
+    for person in world.npcs[:3]:
+        person.beliefs.update({P1: Belief.ACCEPT, P2: Belief.ACCEPT})
+    world.player.x, world.player.y = EXIT.center
+    clock.now += 40
+    world.update((0, 0), 0)
+    assert world.result is Result.WON
+    sound.play(world.take_feedback())
+    sound.update_music(world)
+    channel.play.assert_called_once_with(sound._sounds[FeedbackKind.VICTORY])
+    music.stop.assert_not_called()
+
+    clock.now += 0.75
+    sound.update_music(world)
+    music.set_volume.assert_called_with(pytest.approx(0.175))
+    sound.toggle()
+    music.set_volume.assert_called_with(0.0)
+    clock.now += 0.375
+    sound.update_music(world)
+    sound.toggle()
+    music.set_volume.assert_called_with(pytest.approx(0.0875))
+    clock.now += 0.375
+    sound.update_music(world)
+    sound.update_music(world)
+    music.stop.assert_called_once()
+    music.play.assert_called_once_with(loops=0)
+
+
+@pytest.mark.parametrize("failure", ["missing", "decode", "play"])
+def test_soundtrack_failure_leaves_effects_available(mixer, failure):
+    music, channel = mixer
+    if failure == "play":
+        music.play.side_effect = pygame.error("No se pudo reproducir")
+    else:
+        music.load.side_effect = FileNotFoundError() if failure == "missing" else pygame.error("MP3 inválido")
+    sound = SoundFeedback()
+    sound.start_music()
+    sound.start_music()
+    assert music.play.call_count == (1 if failure == "play" else 0)
+    sound.play((FeedbackEvent(FeedbackKind.SUPPORT, (0, 0), P1),))
+    channel.play.assert_called_once()
+    assert sound.status == "M  Audio activo"
 
 
 def test_game_loop_with_no_audio_device_keeps_visual_feedback(monkeypatch):

@@ -1,3 +1,5 @@
+from unittest.mock import Mock, call
+
 import pygame
 import pytest
 
@@ -205,10 +207,11 @@ def test_game_loop_menu_tab_journal_loss_restart_and_victory(monkeypatch):
 
 
 @pytest.mark.parametrize("skip", [False, True], ids=["four-cards", "skip"])
-def test_intro_navigation_and_restart_only_run_the_clock_in_game(monkeypatch, skip):
+def test_intro_navigation_starts_clock_and_music_together_and_restart_keeps_mute(monkeypatch, skip):
     monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
     monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
     clock = Clock()
+    music = Mock()
     worlds = []
     pages = []
     frames_running = 0
@@ -226,12 +229,15 @@ def test_intro_navigation_and_restart_only_run_the_clock_in_game(monkeypatch, sk
 
     def check_intro(view, page):
         assert not worlds
+        music.play.assert_not_called()
         expected, key = decisions[len(pages)]
         assert page == expected
         if pages and pages[-1] != page:
             assert view.intro_elapsed == 0
         pages.append(page)
         clock.now += 200
+        if len(pages) == 1:
+            press(pygame.K_m)
         press(key)
 
     def check_game(view, world):
@@ -241,16 +247,25 @@ def test_intro_navigation_and_restart_only_run_the_clock_in_game(monkeypatch, sk
         assert world.started_at == clock.now and world.time_left == DURATION
         if frames_running == 1:
             assert clock.now > DURATION
+            assert music.method_calls[1:] == [call.set_volume(0.0), call.play(loops=0)]
             clock.now += 25
             press(pygame.K_r)
-        else:
+        elif frames_running == 2:
+            assert music.method_calls[3:] == [call.stop(), call.set_volume(0.0), call.play(loops=0)]
+            press(pygame.K_m)
+        elif frames_running == 3:
+            assert music.method_calls[6:] == [call.set_volume(0.35)]
             press(pygame.K_ESCAPE)
+        else:
+            pytest.fail("El bucle continuó tras salir")
 
+    monkeypatch.setattr(pygame.mixer, "music", music)
     monkeypatch.setattr(prototype, "World", create_world)
     monkeypatch.setattr(prototype.View, "draw_menu", check_intro)
     monkeypatch.setattr(prototype.View, "draw", check_game)
     prototype.run()
-    assert frames_running == 2
+    assert frames_running == 3
+    assert music.method_calls[7:] == [call.stop()]
 
 
 def test_production_intro_shows_the_approved_art_without_advancing_the_game(monkeypatch):

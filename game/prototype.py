@@ -542,14 +542,16 @@ class View:
 
 
 def run() -> None:
-    pygame.mixer.pre_init(44100, -16, 1, 512)
+    pygame.mixer.pre_init(44100, -16, 2, 512)
     pygame.init()
+    sound = None
     try:
         display = GameDisplay(WINDOW_SIZE)
         pygame.display.set_caption(TITLE)
         pygame.key.set_repeat()
         frame_clock = pygame.time.Clock()
         view = View(display.scene)
+        sound = view.feedback.sound
         world: World | None = None
         page = 0
 
@@ -565,21 +567,19 @@ def run() -> None:
                     display.toggle_fullscreen()
                     continue
                 if event.key == pygame.K_m:
-                    view.feedback.sound.toggle()
+                    sound.toggle()
                     continue
                 if world is None:
                     if event.key == pygame.K_ESCAPE:
                         return
                     if event.key == pygame.K_LEFT:
                         page = max(0, page - 1)
-                    elif event.key == pygame.K_s:
-                        world = World()
-                        dt = 0.0
-                    elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
-                        if page < len(INTRO_TITLES) - 1:
+                    elif event.key in (pygame.K_s, pygame.K_RETURN, pygame.K_SPACE):
+                        if event.key != pygame.K_s and page < len(INTRO_TITLES) - 1:
                             page += 1
                         else:
                             world = World()
+                            sound.start_music()
                             dt = 0.0
                     continue
                 if world.withdrawal_pending and event.key != pygame.K_r:
@@ -596,8 +596,9 @@ def run() -> None:
                     else:
                         return
                 elif event.key == pygame.K_r:
-                    world.reset()
                     view.reset_animation()
+                    world.reset()
+                    sound.start_music()
                     dt = 0.0
                 elif event.key == pygame.K_e:
                     world.interact()
@@ -622,8 +623,11 @@ def run() -> None:
                 world.update(movement_direction(pygame.key.get_pressed()), dt)
                 view.travel.advance(before, (world.player.x, world.player.y), dt)
                 view.feedback.update(world.take_feedback(), dt)
+                sound.update_music(world)
                 view.animate_transformations(world, dt if world.result is Result.PLAYING else 0.0)
                 view.draw(world)
             display.present()
     finally:
+        if sound is not None:
+            sound.stop()
         pygame.quit()
